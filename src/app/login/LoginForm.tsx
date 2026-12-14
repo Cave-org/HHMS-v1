@@ -168,7 +168,7 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3.5 text-sm font-medium text-white shadow-[0_10px_24px_-12px_rgba(31,79,209,0.9)] transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-80"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3.5 text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-80"
         >
           {submitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
           {submitting ? "Logging in" : "Log in"}

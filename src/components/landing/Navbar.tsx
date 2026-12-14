@@ -117,7 +117,7 @@ export default function Navbar() {
           <Link
             href="/#rooms"
             onClick={(e) => goTo(e, "rooms")}
-            className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgba(31,79,209,0.8)] transition-colors hover:bg-brand-deep"
+            className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep"
           >
             Book a room
           </Link>

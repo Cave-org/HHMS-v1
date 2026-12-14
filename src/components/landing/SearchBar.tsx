@@ -150,7 +150,7 @@ export default function SearchBar() {
 
         <button
           type="submit"
-          className="group/btn flex items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-[15px] font-medium text-white shadow-[0_8px_18px_-10px_rgba(31,79,209,0.55)] transition-all hover:-translate-y-0.5 hover:bg-brand-deep active:translate-y-0 sm:ml-1"
+          className="group/btn flex items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-[15px] font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-all hover:-translate-y-0.5 hover:bg-brand-deep active:translate-y-0 sm:ml-1"
         >
           <SearchIcon size={18} aria-hidden="true" />
           <span>
