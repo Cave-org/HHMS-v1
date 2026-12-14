@@ -13,14 +13,14 @@ export default function Hero() {
     <section className="mx-auto max-w-7xl px-5 pt-14 sm:px-8 sm:pt-20">
       <div className="text-center">
         <p className="animate-rise text-sm text-muted">
-          Student accommodation in Kumasi, Ghana
+          Student accommodation in Accra, Ghana
         </p>
         <h1
           className="animate-rise mx-auto mt-5 max-w-3xl font-serif text-[2.75rem] font-normal leading-[1.06] tracking-[-0.01em] text-ink sm:text-7xl"
           style={{ animationDelay: "60ms" }}
         >
-          A room that feels <span className="text-faded">like home,</span> booked in
-          minutes.
+          A room that feels <span className="text-faded">like home,</span>{" "}
+          booked in minutes.
         </h1>
         <p
           className="animate-rise mx-auto mt-6 max-w-md text-base leading-relaxed text-muted sm:text-lg"
@@ -62,8 +62,12 @@ export default function Hero() {
             <Check size={16} strokeWidth={2.5} aria-hidden="true" />
           </span>
           <span>
-            <span className="block text-sm font-medium text-ink">Room A-204 booked</span>
-            <span className="block text-xs text-muted">Paid GH₵ 2,100 with MTN MoMo</span>
+            <span className="block text-sm font-medium text-ink">
+              Room A-204 booked
+            </span>
+            <span className="block text-xs text-muted">
+              Paid GH₵ 2,100 with MTN MoMo
+            </span>
           </span>
         </div>
         <div className="absolute bottom-6 right-6 hidden rounded-full bg-white/95 px-4 py-2.5 text-sm font-medium text-ink shadow-[0_12px_30px_-16px_rgba(11,42,107,0.5)] backdrop-blur sm:block">
