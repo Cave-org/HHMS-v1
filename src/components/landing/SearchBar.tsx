@@ -29,14 +29,14 @@ function Field({
 }) {
   return (
     <label
-      className={`group/field relative flex cursor-pointer items-center gap-3.5 rounded-xl px-4 py-3 transition-colors hover:bg-mist focus-within:bg-sky ${
+      className={`group/field relative flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-mist focus-within:bg-sky ${
         divider
           ? "sm:before:absolute sm:before:-left-0.5 sm:before:top-4 sm:before:bottom-4 sm:before:w-px sm:before:bg-line"
           : ""
       }`}
     >
       <span
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
           isSet ? "bg-brand text-white" : "bg-sky text-brand group-hover/field:bg-ice"
         }`}
         aria-hidden="true"
@@ -44,7 +44,7 @@ function Field({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-medium text-muted">{label}</span>
+        <span className="sr-only">{label}</span>
         <span className="relative block">
           {children}
           <ChevronDown
@@ -59,7 +59,7 @@ function Field({
 }
 
 const selectClass = (isSet: boolean) =>
-  `w-full cursor-pointer appearance-none truncate bg-transparent pr-6 text-[15px] outline-none ${
+  `w-full cursor-pointer appearance-none truncate bg-transparent py-2 pr-6 text-[15px] outline-none ${
     isSet ? "font-semibold text-ink" : "text-muted"
   }`;
 
@@ -87,16 +87,16 @@ export default function SearchBar() {
       onSubmit={onSubmit}
       role="search"
       aria-label="Search rooms"
-      className="relative mx-auto mt-10 w-full max-w-4xl"
+      className="relative mx-auto mt-10 w-full max-w-[60rem]"
     >
       {/* Soft blue glow behind the card */}
       <div
         aria-hidden="true"
-        className="absolute -inset-x-6 -bottom-6 top-6 -z-10 rounded-[32px] bg-brand/15 blur-2xl"
+        className="absolute -inset-x-4 -bottom-3 top-8 -z-10 rounded-[32px] bg-brand/5 blur-2xl"
       />
 
-      <div className="grid grid-cols-1 gap-1 rounded-2xl border border-line bg-white p-2 shadow-[0_24px_50px_-28px_rgba(11,42,107,0.45)] sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:gap-1.5">
-        <Field icon={<Building2 size={20} />} label="Block" isSet={draft.block !== "Any"}>
+      <div className="grid grid-cols-1 gap-1 rounded-2xl border border-line bg-white p-2 shadow-[0_16px_40px_-28px_rgba(11,42,107,0.25)] sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:gap-1.5">
+        <Field icon={<Building2 size={19} />} label="Block" isSet={draft.block !== "Any"}>
           <select
             className={selectClass(draft.block !== "Any")}
             value={draft.block}
@@ -111,7 +111,7 @@ export default function SearchBar() {
         </Field>
 
         <Field
-          icon={<BedDouble size={20} />}
+          icon={<BedDouble size={19} />}
           label="Room type"
           isSet={draft.type !== "Any"}
           divider
@@ -121,7 +121,7 @@ export default function SearchBar() {
             value={draft.type}
             onChange={(e) => setDraft({ ...draft, type: e.target.value as Search["type"] })}
           >
-            <option value="Any">Any type</option>
+            <option value="Any">Any room type</option>
             <option value="Single">Single</option>
             <option value="2-in-a-room">2-in-a-room</option>
             <option value="4-in-a-room">4-in-a-room</option>
@@ -129,7 +129,7 @@ export default function SearchBar() {
         </Field>
 
         <Field
-          icon={<Wallet size={20} />}
+          icon={<Wallet size={19} />}
           label="Budget per semester"
           isSet={draft.budget !== null}
           divider
@@ -150,7 +150,7 @@ export default function SearchBar() {
 
         <button
           type="submit"
-          className="group/btn flex items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-[15px] font-medium text-white shadow-[0_12px_28px_-12px_rgba(31,79,209,0.95)] transition-all hover:-translate-y-0.5 hover:bg-brand-deep active:translate-y-0 sm:ml-1"
+          className="group/btn flex items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-[15px] font-medium text-white shadow-[0_8px_18px_-10px_rgba(31,79,209,0.55)] transition-all hover:-translate-y-0.5 hover:bg-brand-deep active:translate-y-0 sm:ml-1"
         >
           <SearchIcon size={18} aria-hidden="true" />
           <span>
