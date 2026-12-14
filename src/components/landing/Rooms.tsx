@@ -1,0 +1,194 @@
+"use client";
+
+import { useState } from "react";
+import { BedSingle, BedDouble, Sofa, Snowflake, Heart, Star } from "lucide-react";
+import { rooms, cedis, type Room } from "./rooms-data";
+import { useRoomSearch, emptySearch } from "./RoomSearch";
+import Photo from "./Photo";
+import { unsplash } from "./unsplash";
+import RoomDialog from "./RoomDialog";
+
+const chips = [
+  "All rooms",
+  "Single",
+  "2-in-a-room",
+  "4-in-a-room",
+  "Ensuite",
+  "With balcony",
+  "Air-conditioned",
+] as const;
+type Chip = (typeof chips)[number];
+
+const icons = { bed: BedSingle, double: BedDouble, sofa: Sofa, snow: Snowflake };
+
+function matchesChip(room: Room, chip: Chip) {
+  if (chip === "All rooms") return true;
+  if (chip === "Single" || chip === "2-in-a-room" || chip === "4-in-a-room") {
+    return room.type === chip;
+  }
+  return room.amenities.includes(chip);
+}
+
+function RoomCard({ room, onOpen }: { room: Room; onOpen: () => void }) {
+  const [saved, setSaved] = useState(false);
+  const Icon = icons[room.icon];
+  const details = [room.type, ...room.amenities].join(", ");
+
+  return (
+    <article className="group relative">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block w-full rounded-3xl text-left sm:rounded-[32px]"
+        aria-label={`View room ${room.id}, Block ${room.block}, ${cedis(room.price)} a semester`}
+      >
+        <div
+          className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-3xl bg-linear-to-b sm:rounded-[32px] ${room.tint}`}
+        >
+          <Icon size={40} strokeWidth={1.6} className="text-brand" aria-hidden="true" />
+          {room.photo && (
+            <Photo
+              src={unsplash(room.photo, 700)}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            />
+          )}
+          {room.badge && (
+            <span className="absolute left-2.5 top-2.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-ink sm:left-4 sm:top-4 sm:px-3 sm:text-xs">
+              {room.badge}
+            </span>
+          )}
+          <span className="absolute inset-x-4 bottom-4 hidden translate-y-2 sm:block rounded-full bg-white/95 py-2.5 text-center text-sm font-medium text-ink opacity-0 shadow-[0_10px_24px_-14px_rgba(11,42,107,0.6)] backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+            View room
+          </span>
+        </div>
+        <div className="mt-3 flex items-start justify-between gap-2 px-1">
+          <div>
+            <h3 className="text-sm font-medium text-ink">
+              Room {room.id}, Block {room.block}
+            </h3>
+            <p className="text-sm text-muted">{details}</p>
+            <p className="mt-1 text-sm text-ink">
+              <span className="font-semibold">{cedis(room.price)}</span>
+              <span className="text-muted"> a semester</span>
+            </p>
+          </div>
+          <span className="flex shrink-0 items-center gap-1 text-sm text-ink">
+            <Star size={13} className="fill-ink" aria-hidden="true" />
+            <span className="sr-only">Rated</span>
+            {room.rating}
+          </span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setSaved((v) => !v)}
+        aria-pressed={saved}
+        aria-label={saved ? `Remove room ${room.id} from saved` : `Save room ${room.id}`}
+        className="absolute right-2.5 top-2.5 z-10 rounded-full bg-white/90 p-2 sm:right-4 sm:top-4 backdrop-blur transition-transform hover:scale-110 active:scale-95"
+      >
+        <Heart
+          size={17}
+          className={`transition-colors ${saved ? "fill-brand text-brand" : "text-ink/70"}`}
+          aria-hidden="true"
+        />
+      </button>
+    </article>
+  );
+}
+
+export default function Rooms() {
+  const [chip, setChip] = useState<Chip>("All rooms");
+  // The last room opened, with a key that changes on every open request
+  const [open, setOpen] = useState<{ room: Room; key: number } | null>(null);
+  const { search, setSearch } = useRoomSearch();
+
+  const searching =
+    search.block !== "Any" || search.type !== "Any" || search.budget !== null;
+
+  const visible = rooms.filter(
+    (r) =>
+      matchesChip(r, chip) &&
+      (search.block === "Any" || r.block === search.block) &&
+      (search.type === "Any" || r.type === search.type) &&
+      (search.budget === null || r.price <= search.budget),
+  );
+
+  function clearAll() {
+    setChip("All rooms");
+    setSearch(emptySearch);
+  }
+
+  return (
+    <section id="rooms" className="mx-auto max-w-7xl px-5 pb-24 pt-20 sm:px-8 sm:pt-28">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">
+            Rooms open for next semester
+          </h2>
+          <p className="mt-2 text-muted" aria-live="polite">
+            {visible.length === rooms.length
+              ? `${rooms.length} rooms available. Tap a room to see what's included.`
+              : `Showing ${visible.length} of ${rooms.length} rooms.`}
+          </p>
+        </div>
+        {(searching || chip !== "All rooms") && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="self-start text-sm font-medium text-brand underline-offset-4 hover:underline sm:self-auto"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      <div
+        className="no-scrollbar -mx-5 mt-8 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+        role="group"
+        aria-label="Filter rooms"
+      >
+        {chips.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setChip(c)}
+            aria-pressed={chip === c}
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm transition-colors duration-200 ${
+              chip === c
+                ? "border-brand-deep bg-brand-deep text-white"
+                : "border-line bg-white text-ink hover:border-brand hover:text-brand"
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      {visible.length > 0 ? (
+        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4">
+          {visible.map((r) => (
+            <RoomCard key={r.id} room={r} onOpen={() => setOpen({ room: r, key: Date.now() })} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-8 rounded-[32px] border border-dashed border-line bg-mist px-6 py-16 text-center">
+          <p className="font-serif text-2xl text-ink">No rooms match these filters</p>
+          <p className="mt-2 text-sm text-muted">
+            Try another block or a higher budget, or see every room.
+          </p>
+          <button
+            type="button"
+            onClick={clearAll}
+            className="mt-6 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-deep"
+          >
+            Show all rooms
+          </button>
+        </div>
+      )}
+
+      <RoomDialog room={open?.room ?? null} openKey={open?.key ?? 0} />
+    </section>
+  );
+}

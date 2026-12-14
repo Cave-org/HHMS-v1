@@ -1,0 +1,41 @@
+/*
+  Luxe Uno (commercial font by Fontastica / Designova).
+  1. Put the licensed web font files in /public/fonts/ with these names.
+  2. Uncomment the luxe-uno.css import in src/app/layout.tsx.
+  Until then, the site uses Inter.
+*/
+@font-face {
+  font-family: "Luxe Uno";
+  src: url("/fonts/LuxeUno-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Luxe Uno";
+  src: url("/fonts/LuxeUno-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Luxe Uno";
+  src: url("/fonts/LuxeUno-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Luxe Uno";
+  src: url("/fonts/LuxeUno-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Luxe Uno";
+  src: url("/fonts/LuxeUno-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
