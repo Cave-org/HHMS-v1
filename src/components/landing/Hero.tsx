@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Check, Smartphone, Wallet, Wrench } from "lucide-react";
 import SearchBar from "./SearchBar";
+import heroPhoto from "../../../public/images/hero-campus.jpg";
 
 const reassurances = [
   { icon: Smartphone, text: "Pay with MoMo or card" },
@@ -48,7 +49,8 @@ export default function Hero() {
         style={{ animationDelay: "260ms" }}
       >
         <Image
-          src="/images/hero-campus.jpg"
+          src={heroPhoto}
+          placeholder="blur"
           alt="Five students laughing together as they walk across campus with their books"
           fill
           priority

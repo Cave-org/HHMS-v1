@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff, GraduationCap, Loader2, BedDouble } from "lucide-react";
 
@@ -61,7 +62,13 @@ export default function LoginForm() {
         <div className="mt-6 flex items-center gap-3 rounded-2xl bg-sky px-4 py-3 text-sm text-brand-deep">
           <BedDouble size={18} className="shrink-0" aria-hidden="true" />
           <span>
-            Log in to reserve <strong className="font-semibold">Room {room}</strong>.
+            Log in to reserve <strong className="font-semibold">Room {room}</strong>. New here?{" "}
+            <Link
+              href={`/signup?room=${encodeURIComponent(room)}`}
+              className="font-medium underline underline-offset-4"
+            >
+              Create an account
+            </Link>
           </span>
         </div>
       )}

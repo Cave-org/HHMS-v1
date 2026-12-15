@@ -4,8 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import Logo from "@/components/landing/Logo";
+import loginPhoto from "../../../public/images/login-student.jpg";
 import BackHomeLink from "@/components/nav/BackHomeLink";
 import LoginForm from "./LoginForm";
+import { LoginFormSkeleton } from "@/components/ui/Skeleton";
 
 export const metadata: Metadata = {
   title: "Log in | Harmony",
@@ -31,17 +33,17 @@ export default function LoginPage() {
             Log in to manage your stay, payments and requests.
           </p>
 
-          <Suspense fallback={<div className="mt-8 h-[420px]" aria-hidden="true" />}>
+          <Suspense fallback={<LoginFormSkeleton />}>
             <LoginForm />
           </Suspense>
 
           <p className="mt-10 text-center text-sm text-muted">
             New here?{" "}
             <Link
-              href="/#rooms"
+              href="/signup"
               className="font-medium text-brand underline-offset-4 hover:underline"
             >
-              Find a room to get started
+              Create an account
             </Link>
           </p>
         </div>
@@ -50,7 +52,8 @@ export default function LoginPage() {
       <div className="hidden p-4 lg:block">
         <div className="relative h-full overflow-hidden rounded-[40px] bg-ice">
           <Image
-            src="/images/login-student.jpg"
+            src={loginPhoto}
+            placeholder="blur"
             alt="Smiling student with a backpack and headphones outside a campus building"
             fill
             priority

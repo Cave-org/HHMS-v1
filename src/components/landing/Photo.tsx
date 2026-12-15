@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Remote photo with a graceful fallback: if the image fails to load,
- * it hides itself so whatever is behind it (a gradient or illustration) shows.
- * It fades in once loaded, so photos never pop in abruptly.
+ * Remote photo with a loading shimmer and a graceful fallback.
+ * - While loading: a shimmering skeleton covers the spot.
+ * - Once loaded: the photo fades in over it.
+ * - If it fails: it hides itself, so whatever is behind it (a gradient and icon) shows.
  *
+ * The parent must be positioned (relative/absolute) and sized.
  * See unsplash.ts for where the photos come from.
  */
 export default function Photo({
@@ -30,18 +32,23 @@ export default function Photo({
 
   if (state === "failed") return null;
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      ref={ref}
-      src={src}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      onLoad={() => setState("loaded")}
-      onError={() => setState("failed")}
-      className={`${className} transition-opacity duration-500 ${
-        state === "loaded" ? "opacity-100" : "opacity-0"
-      }`}
-    />
+    <>
+      {state === "loading" && (
+        <span aria-hidden="true" className="skeleton absolute inset-0 rounded-none" />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ref}
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setState("loaded")}
+        onError={() => setState("failed")}
+        className={`${className} transition-opacity duration-500 ${
+          state === "loaded" ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </>
   );
 }

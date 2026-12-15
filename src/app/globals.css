@@ -49,6 +49,14 @@
       transform: none;
     }
   }
+  @keyframes sheen {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(400%);
+    }
+  }
   @keyframes fade {
     from {
       opacity: 0;
@@ -98,6 +106,32 @@ dialog::backdrop {
   background: rgb(11 30 70 / 0.55);
   backdrop-filter: blur(8px);
   animation: var(--animate-fade);
+}
+
+/* Loading skeleton: soft blue block with a gentle moving sheen */
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-sky);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.65),
+      transparent
+    );
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 /* Hide scrollbars on horizontally scrolling chip rows, keep them scrollable */

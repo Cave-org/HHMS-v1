@@ -81,7 +81,7 @@ export default function Footer() {
               <ul className="mt-6 space-y-3 text-sm text-white/70">
                 <li className="flex items-center gap-3">
                   <MapPin size={16} className="shrink-0 text-white/50" aria-hidden="true" />
-                  Student hostel, Kumasi, Ghana
+                  Student hostel, Accra, Ghana
                 </li>
                 <li className="flex items-center gap-3">
                   <Phone size={16} className="shrink-0 text-white/50" aria-hidden="true" />
