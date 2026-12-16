@@ -98,7 +98,7 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
       description={stage === "form" ? `${billing.period}. Balance ${cedis(balance)}.` : undefined}
     >
       {stage === "form" && (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Amount</legend>
             <div className="grid grid-cols-2 gap-2">
@@ -210,7 +210,7 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
 
       {stage === "confirm" && (
         <div className="animate-rise text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-neutral-950">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-aqua/40 text-ocean">
             {isMomo ? <Smartphone size={20} aria-hidden="true" /> : <CreditCard size={20} aria-hidden="true" />}
           </span>
           <p className="mt-4 text-base font-medium">
@@ -235,7 +235,7 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
 
       {stage === "done" && (
         <div className="animate-rise text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok/10 text-ok">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-mint text-ok">
             <CheckCircle2 size={22} aria-hidden="true" />
           </span>
           <p className="mt-4 text-3xl font-semibold tracking-[-0.04em]">{cedis(paidAmount)}</p>

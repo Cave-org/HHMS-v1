@@ -60,16 +60,16 @@ export default function ReportDialog({ open, onClose }: { open: boolean; onClose
       title="Report a problem"
       description={`For Room ${room.id}. The hostel office will assign it to someone.`}
     >
-      <div className="space-y-4">
+      <div className="space-y-5">
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Category</legend>
           <div className="flex flex-wrap gap-1.5">
             {categories.map((c) => (
               <label
                 key={c}
-                className={`inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-sm font-medium transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-neutral-400/40 ${
+                className={`inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-sm font-medium transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ocean/30 ${
                   category === c
-                    ? "border-neutral-950 bg-neutral-950 text-neutral-50"
+                    ? "border-ocean bg-ocean text-white"
                     : "border-neutral-200 text-neutral-700 hover:bg-neutral-100"
                 }`}
               >
@@ -168,8 +168,8 @@ export default function ReportDialog({ open, onClose }: { open: boolean; onClose
             />
             <span
               aria-hidden="true"
-              className={`relative h-5 w-9 rounded-full transition-colors peer-focus-visible:ring-[3px] peer-focus-visible:ring-neutral-400/40 ${
-                urgent ? "bg-neutral-950" : "bg-neutral-200"
+              className={`relative h-5 w-9 rounded-full transition-colors peer-focus-visible:ring-[3px] peer-focus-visible:ring-ocean/30 ${
+                urgent ? "bg-ocean" : "bg-neutral-200"
               }`}
             >
               <span

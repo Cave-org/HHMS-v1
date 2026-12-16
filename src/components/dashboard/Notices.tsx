@@ -1,89 +1,157 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useDashboard } from "./DashboardStore";
-import { panel, panelText, panelTitle } from "./ui";
+import type { Notice } from "./data";
+import { PanelHeader } from "./PageHeader";
+import { panel, tab, tag, textLink } from "./ui";
 
-export default function Notices() {
+type Filter = "All" | "Unread" | Notice["tag"];
+const filters: Filter[] = ["All", "Unread", "Maintenance", "Office", "Community"];
+
+/**
+ * Hostel notices.
+ * "preview" is the Overview panel (expand one at a time); "full" is the Notices page.
+ */
+export default function Notices({ variant = "preview" }: { variant?: "preview" | "full" }) {
   const { notices, unreadCount, markNoticeRead, markAllNoticesRead } = useDashboard();
+  const full = variant === "full";
   const [openId, setOpenId] = useState<string | null>(notices[0]?.id ?? null);
+  const [filter, setFilter] = useState<Filter>("All");
+
+  const filtered = notices.filter((n) =>
+    filter === "All" ? true : filter === "Unread" ? n.unread : n.tag === filter,
+  );
+  const shown = full ? filtered : notices.slice(0, 3);
+
+  const markAll = unreadCount > 0 && (
+    <button
+      type="button"
+      onClick={markAllNoticesRead}
+      className="h-8 shrink-0 rounded-lg px-2.5 text-sm font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
+    >
+      Mark all read
+    </button>
+  );
 
   return (
-    <section
-      id="notices"
-      aria-labelledby="notices-title"
-      className={`${panel} scroll-mt-20 p-5`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id="notices-title" className={panelTitle}>
-            Hostel notices
-          </h2>
-          <p className={`mt-0.5 ${panelText}`}>
-            {unreadCount ? `${unreadCount} unread` : "You're all caught up."}
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={markAllNoticesRead}
-            className="h-8 shrink-0 rounded-lg px-2.5 text-sm font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
-          >
-            Mark all read
-          </button>
-        )}
-      </div>
+    <section aria-labelledby="notices-title" className={`${panel} p-6`}>
+      <PanelHeader
+        id="notices-title"
+        title={full ? "All notices" : "Hostel notices"}
+        subtitle={unreadCount ? `${unreadCount} unread` : "You're all caught up."}
+        action={
+          full ? (
+            markAll
+          ) : (
+            <Link href="/dashboard/notices" className={`${textLink} -mr-2`}>
+              View all
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          )
+        }
+      />
 
-      <ul className="mt-3 space-y-1">
-        {notices.map((n) => {
-          const expanded = openId === n.id;
-          return (
+      {full && (
+        <div role="group" aria-label="Filter notices" className="mt-6 flex flex-wrap gap-1.5">
+          {filters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+              className={tab(filter === f)}
+            >
+              {f}
+              {f === "Unread" && unreadCount > 0 && (
+                <span className={`text-xs ${filter === f ? "text-white/75" : "text-neutral-400"}`}>{unreadCount}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {shown.length === 0 ? (
+        <p className="mt-6 rounded-2xl bg-neutral-50 px-6 py-12 text-center text-sm text-neutral-500">
+          {filter === "Unread" ? "No unread notices." : "No notices here yet."}
+        </p>
+      ) : full ? (
+        <ul className="mt-4 divide-y divide-neutral-100">
+          {shown.map((n) => (
             <li key={n.id}>
               <button
                 type="button"
-                aria-expanded={expanded}
-                onClick={() => {
-                  setOpenId(expanded ? null : n.id);
-                  if (n.unread) markNoticeRead(n.id);
-                }}
-                className={`w-full rounded-2xl p-3 text-left transition-colors ${
-                  expanded ? "bg-neutral-50" : "hover:bg-neutral-50"
-                }`}
+                onClick={() => n.unread && markNoticeRead(n.id)}
+                className="flex w-full gap-4 py-6 text-left last:pb-0"
               >
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${n.unread ? "bg-neutral-950" : "bg-transparent"}`}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-sm ${n.unread ? "font-medium" : "text-neutral-700"}`}>
+                <span
+                  className={`mt-2 h-2 w-2 shrink-0 rounded-full ${n.unread ? "bg-ocean" : "bg-neutral-200"}`}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className={`text-[15px] ${n.unread ? "font-semibold" : "font-medium text-neutral-800"}`}>
                       {n.title}
                       {n.unread && <span className="sr-only"> (unread)</span>}
-                    </p>
-                    <p className="mt-1 flex items-center gap-2 text-xs text-neutral-500">
-                      <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-neutral-900">
-                        {n.tag}
-                      </span>
-                      {n.date}
-                    </p>
-                    {expanded && (
-                      <p className="animate-fade mt-2 text-sm leading-relaxed text-neutral-600">
-                        {n.body}
-                      </p>
-                    )}
-                  </div>
-                  <ChevronDown
-                    size={16}
-                    className={`mt-0.5 shrink-0 text-neutral-400 transition-transform ${expanded ? "rotate-180" : ""}`}
-                    aria-hidden="true"
-                  />
-                </div>
+                    </span>
+                    <span className={tag}>{n.tag}</span>
+                  </span>
+                  <span className="mt-2 block max-w-[65ch] text-sm leading-relaxed text-neutral-600">{n.body}</span>
+                  <span className="mt-2.5 block text-xs text-neutral-400">{n.date}</span>
+                </span>
               </button>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      ) : (
+        <ul className="mt-4 space-y-1.5">
+          {shown.map((n) => {
+            const expanded = openId === n.id;
+            return (
+              <li key={n.id}>
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => {
+                    setOpenId(expanded ? null : n.id);
+                    if (n.unread) markNoticeRead(n.id);
+                  }}
+                  className={`w-full rounded-2xl p-4 text-left transition-colors ${
+                    expanded ? "bg-neutral-50" : "hover:bg-neutral-50"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${n.unread ? "bg-ocean" : "bg-transparent"}`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-sm ${n.unread ? "font-medium" : "text-neutral-700"}`}>
+                        {n.title}
+                        {n.unread && <span className="sr-only"> (unread)</span>}
+                      </p>
+                      <p className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
+                        <span className={tag}>{n.tag}</span>
+                        {n.date}
+                      </p>
+                      {expanded && (
+                        <p className="animate-fade mt-3 text-sm leading-relaxed text-neutral-600">{n.body}</p>
+                      )}
+                    </div>
+                    <ChevronDown
+                      size={16}
+                      className={`mt-0.5 shrink-0 text-neutral-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

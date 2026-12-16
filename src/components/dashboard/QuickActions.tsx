@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Download, Phone, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { useDashboard } from "./DashboardStore";
+import { office } from "./data";
 import { panel } from "./ui";
 
 export default function QuickActions() {
@@ -24,32 +25,32 @@ export default function QuickActions() {
     },
     {
       icon: Phone,
-      title: "Hostel office",
-      text: "+233 00 000 0000",
+      title: "Hall office",
+      text: office.phone,
       onClick: () => notify("Calling isn't connected yet. Use the number shown."),
     },
   ];
 
   return (
     <section aria-label="Quick actions">
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
         {actions.map(({ icon: Icon, title, text, onClick }) => (
           <li key={title}>
             <button
               type="button"
               onClick={onClick}
-              className={`${panel} group relative flex h-full w-full items-center gap-3 p-4 text-left transition-colors hover:bg-neutral-50`}
+              className={`${panel} group flex h-full w-full items-center gap-3.5 p-5 text-left transition-colors hover:bg-neutral-50`}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-900 transition-colors group-hover:bg-accent-soft">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ocean/10 text-ocean transition-colors group-hover:bg-ocean group-hover:text-white">
                 <Icon size={16} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{title}</span>
-                <span className="block truncate text-xs text-neutral-500">{text}</span>
+                <span className="mt-0.5 block truncate text-xs text-neutral-500">{text}</span>
               </span>
               <ArrowUpRight
                 size={16}
-                className="hidden shrink-0 text-neutral-300 transition-colors group-hover:text-neutral-950 sm:block"
+                className="hidden shrink-0 text-neutral-300 transition-colors group-hover:text-ocean sm:block"
                 aria-hidden="true"
               />
             </button>

@@ -14,9 +14,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
     <DashboardProvider>
       <div className="min-h-screen bg-neutral-50 font-geist text-neutral-950 antialiased">
         <Sidebar />
-        <div className="lg:pl-60">
+        <div className="lg:pl-64">
           <Topbar />
-          <main className="mx-auto max-w-6xl px-5 pb-28 pt-6 sm:px-8 sm:pt-8 lg:pb-16">
+          <main className="mx-auto max-w-6xl px-5 pb-32 pt-8 sm:px-10 sm:pt-10 lg:pb-20">
             {children}
           </main>
         </div>

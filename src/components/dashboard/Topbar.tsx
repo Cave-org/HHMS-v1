@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Bell, ChevronsUpDown, LogOut, User } from "lucide-react";
 import BackHomeLink from "@/components/nav/BackHomeLink";
 import { Brand } from "./Sidebar";
+import { useCurrentNav } from "./nav";
 import { useDashboard } from "./DashboardStore";
 import { student, room } from "./data";
 
@@ -35,17 +37,29 @@ export default function Topbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const bellRef = useDismiss(bellOpen, () => setBellOpen(false));
   const menuRef = useDismiss(menuOpen, () => setMenuOpen(false));
+  const current = useCurrentNav();
 
   return (
     <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-10">
         <BackHomeLink ariaLabel="Harmony home" className="rounded-lg lg:hidden">
           <Brand />
         </BackHomeLink>
-        <p className="hidden text-sm font-medium text-neutral-500 lg:block">
-          Dashboard <span className="px-1.5 text-neutral-300">/</span>
-          <span className="text-neutral-950">Overview</span>
-        </p>
+        <nav aria-label="Breadcrumb" className="hidden text-sm font-medium text-neutral-500 lg:block">
+          {current.href === "/dashboard" ? (
+            <span className="text-neutral-950">Overview</span>
+          ) : (
+            <>
+              <Link href="/dashboard" className="transition-colors hover:text-neutral-950">
+                Overview
+              </Link>
+              <span className="px-2 text-neutral-300">/</span>
+              <span className="text-neutral-950" aria-current="page">
+                {current.label}
+              </span>
+            </>
+          )}
+        </nav>
 
         <div className="flex items-center gap-1.5">
           {/* Notifications */}
@@ -59,11 +73,11 @@ export default function Topbar() {
               aria-expanded={bellOpen}
               aria-haspopup="true"
               aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-lg text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
             >
               <Bell size={16} />
               {unreadCount > 0 && (
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-neutral-950 ring-2 ring-white" />
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-ocean ring-2 ring-white" />
               )}
             </button>
             {bellOpen && (
@@ -89,7 +103,7 @@ export default function Topbar() {
                         className="flex w-full gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-neutral-100"
                       >
                         <span
-                          className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.unread ? "bg-neutral-950" : "bg-transparent"}`}
+                          className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.unread ? "bg-ocean" : "bg-transparent"}`}
                           aria-hidden="true"
                         />
                         <span className="min-w-0">
@@ -103,6 +117,15 @@ export default function Topbar() {
                     </li>
                   ))}
                 </ul>
+                <div className="border-t border-neutral-100 p-1.5">
+                  <Link
+                    href="/dashboard/notices"
+                    onClick={() => setBellOpen(false)}
+                    className="flex h-9 items-center justify-center rounded-xl text-sm font-medium text-ocean transition-colors hover:bg-ocean/8"
+                  >
+                    View all notices
+                  </Link>
+                </div>
               </div>
             )}
           </div>
@@ -119,7 +142,7 @@ export default function Topbar() {
               aria-haspopup="true"
               className="flex items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-neutral-100 sm:pr-2.5"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-neutral-950">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-aqua/50 text-xs font-semibold text-ocean-ink">
                 {student.initials}
               </span>
               <span className="hidden text-left sm:block">

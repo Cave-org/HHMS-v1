@@ -15,9 +15,12 @@
   --color-faded: #a3b2cc;
   --color-line: #e2e9f4;
 
-  /* Dashboard (shadcn-style): soft blue accent, panel edge, Geist type */
-  --color-accent-soft: #cbdceb;
-  --color-accent-soft-strong: #b5cde2;
+  /* Dashboard palette: ocean blue, cornflower, aqua, mint */
+  --color-ocean: #3674b5;
+  --color-ocean-2: #578fca;
+  --color-ocean-ink: #1f4f85;
+  --color-aqua: #a1e3f9;
+  --color-mint: #d1f8ef;
   --shadow-panel: 0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),
     0 1px 2px -1px rgb(0 0 0 / 0.1);
   --font-geist: "Geist Variable", "Geist", Arial, sans-serif;
@@ -116,7 +119,7 @@ dialog::backdrop {
 }
 /* Dashboard dialogs: neutral, shadcn-style backdrop */
 dialog.dash-dialog::backdrop {
-  background: rgb(0 0 0 / 0.35);
+  background: rgb(18 42 72 / 0.4);
   backdrop-filter: blur(3px);
 }
 

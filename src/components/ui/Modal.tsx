@@ -91,7 +91,7 @@ export default function Modal({
       }`}
     >
       {open && (
-        <div className="p-6">
+        <div className="p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 id="modal-title" className="text-lg font-semibold tracking-[-0.02em]">
@@ -112,7 +112,7 @@ export default function Modal({
               <X size={16} />
             </button>
           </div>
-          <div className="mt-5">{children}</div>
+          <div className="mt-6">{children}</div>
         </div>
       )}
     </dialog>
