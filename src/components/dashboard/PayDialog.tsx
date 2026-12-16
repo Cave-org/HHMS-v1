@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { CheckCircle2, CreditCard, Download, Loader2, Smartphone } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { useDashboard } from "./DashboardStore";
@@ -9,12 +10,36 @@ import { btn, input, option } from "./ui";
 
 type Stage = "form" | "confirm" | "done";
 
-const methods: { value: PaymentMethod; label: string; tint: string }[] = [
-  { value: "MTN MoMo", label: "MTN MoMo", tint: "bg-[#ffcc00] text-neutral-950" },
-  { value: "Telecel Cash", label: "Telecel Cash", tint: "bg-[#e60000] text-white" },
-  { value: "AT Money", label: "AT Money", tint: "bg-[#0047ba] text-white" },
+// Logos live in public/images/payments. Until a file is there, a coloured tile shows instead.
+const methods: { value: PaymentMethod; label: string; tint: string; logo?: string }[] = [
+  { value: "MTN MoMo", label: "MTN MoMo", tint: "bg-[#ffcc00] text-neutral-950", logo: "/images/payments/mtn.png" },
+  { value: "Telecel Cash", label: "Telecel Cash", tint: "bg-[#e60000] text-white", logo: "/images/payments/telecel.png" },
+  { value: "AT Money", label: "AT Money", tint: "bg-[#0047ba] text-white", logo: "/images/payments/at.png" },
   { value: "Card", label: "Bank card", tint: "bg-neutral-100 text-neutral-900" },
 ];
+
+function MethodLogo({ m }: { m: (typeof methods)[number] }) {
+  const [failed, setFailed] = useState(false);
+  if (m.logo && !failed) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-neutral-200">
+        <Image
+          src={m.logo}
+          alt=""
+          width={32}
+          height={32}
+          className="h-full w-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      </span>
+    );
+  }
+  return (
+    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${m.tint}`}>
+      {m.value === "Card" ? <CreditCard size={14} /> : <Smartphone size={14} />}
+    </span>
+  );
+}
 
 const MIN_PART = 100;
 
@@ -161,11 +186,8 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
                       setError("");
                     }}
                   />
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${m.tint}`}
-                    aria-hidden="true"
-                  >
-                    {m.value === "Card" ? <CreditCard size={14} /> : <Smartphone size={14} />}
+                  <span aria-hidden="true">
+                    <MethodLogo m={m} />
                   </span>
                   <span className="text-sm font-medium">{m.label}</span>
                 </label>
