@@ -28,7 +28,7 @@ export default function LoginPage() {
         </div>
 
         <div className="animate-rise mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-14">
-          <h1 className="font-serif text-4xl tracking-tight text-ink">Welcome back.</h1>
+          <h1 className="font-serif text-4xl text-ink font-semibold tracking-[-0.04em]">Welcome back.</h1>
           <p className="mt-2 text-muted">
             Log in to manage your stay, payments and requests.
           </p>
@@ -50,7 +50,7 @@ export default function LoginPage() {
       </div>
 
       <div className="hidden p-4 lg:block">
-        <div className="relative h-full overflow-hidden rounded-[40px] bg-ice">
+        <div className="relative h-full overflow-hidden rounded-[28px] bg-ice">
           <Image
             src={loginPhoto}
             placeholder="blur"
@@ -60,9 +60,9 @@ export default function LoginPage() {
             sizes="50vw"
             className="object-cover object-[50%_25%]"
           />
-          <div className="absolute bottom-6 left-6 right-6 max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_16px_40px_-20px_rgba(11,42,107,0.5)] backdrop-blur">
+          <div className="absolute bottom-6 left-6 right-6 max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur">
             {/* Placeholder quote: replace with a real resident's words */}
-            <p className="font-serif text-2xl leading-snug text-ink">
+            <p className="font-serif text-2xl leading-snug text-ink font-medium tracking-[-0.02em]">
               &ldquo;Booking took five minutes and I paid with MoMo.&rdquo;
             </p>
             <p className="mt-3 text-sm text-muted">Resident name, Room B-112</p>

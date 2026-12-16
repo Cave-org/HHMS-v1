@@ -83,7 +83,7 @@ export default function RoomDialog({
         if (e.target === ref.current) close();
       }}
       aria-labelledby="room-dialog-title"
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(92vw,900px)] overflow-y-auto overscroll-contain rounded-[32px] bg-white p-0 text-ink shadow-[0_40px_80px_-30px_rgba(11,42,107,0.5)]"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(92vw,900px)] overflow-y-auto overscroll-contain rounded-3xl bg-white p-0 text-ink shadow-pop"
     >
       {shown && (
         <div className="grid md:grid-cols-2">
@@ -111,7 +111,7 @@ export default function RoomDialog({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm text-muted">Block {shown.block}</p>
-                <h2 id="room-dialog-title" className="mt-1 font-serif text-3xl text-ink">
+                <h2 id="room-dialog-title" className="mt-1 font-serif text-3xl text-ink font-semibold tracking-[-0.04em]">
                   Room {shown.id}
                 </h2>
               </div>
@@ -160,7 +160,7 @@ export default function RoomDialog({
               <Link
                 href={`/login?room=${encodeURIComponent(shown.id)}`}
                 onClick={close}
-                className="block rounded-full bg-brand py-3.5 text-center text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep"
+                className="block rounded-full bg-brand py-3.5 text-center text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep"
               >
                 Reserve this room
               </Link>

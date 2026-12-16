@@ -17,7 +17,7 @@ export default function Hero() {
           Student accommodation in Accra, Ghana
         </p>
         <h1
-          className="animate-rise mx-auto mt-5 max-w-3xl font-serif text-[2.75rem] font-normal leading-[1.06] tracking-[-0.01em] text-ink sm:text-7xl"
+          className="animate-rise mx-auto mt-5 max-w-3xl font-serif text-[2.75rem] leading-[1.06] text-ink sm:text-7xl font-semibold tracking-[-0.04em]"
           style={{ animationDelay: "60ms" }}
         >
           A room that feels <span className="text-faded">like home,</span>{" "}
@@ -45,7 +45,7 @@ export default function Hero() {
       </div>
 
       <div
-        className="animate-rise relative mt-12 h-[380px] overflow-hidden rounded-[40px] bg-sky sm:h-[520px] lg:h-[600px]"
+        className="animate-rise relative mt-12 h-[380px] overflow-hidden rounded-[28px] bg-sky sm:h-[520px] lg:h-[600px]"
         style={{ animationDelay: "260ms" }}
       >
         <Image
@@ -59,7 +59,7 @@ export default function Hero() {
         />
 
         {/* Sample activity chips: replace with live data later */}
-        <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-full bg-white/95 py-2.5 pl-2.5 pr-5 shadow-[0_12px_30px_-16px_rgba(11,42,107,0.5)] backdrop-blur sm:bottom-6 sm:left-6">
+        <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-full bg-white/95 py-2.5 pl-2.5 pr-5 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur sm:bottom-6 sm:left-6">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ok/15 text-ok">
             <Check size={16} strokeWidth={2.5} aria-hidden="true" />
           </span>
@@ -72,7 +72,7 @@ export default function Hero() {
             </span>
           </span>
         </div>
-        <div className="absolute bottom-6 right-6 hidden rounded-full bg-white/95 px-4 py-2.5 text-sm font-medium text-ink shadow-[0_12px_30px_-16px_rgba(11,42,107,0.5)] backdrop-blur sm:block">
+        <div className="absolute bottom-6 right-6 hidden rounded-full bg-white/95 px-4 py-2.5 text-sm font-medium text-ink shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur sm:block">
           1,200+ students call it home
         </div>
       </div>

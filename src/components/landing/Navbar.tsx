@@ -78,7 +78,7 @@ export default function Navbar() {
     <header
       className={`sticky top-0 z-40 border-b bg-white/85 backdrop-blur-md transition-[box-shadow,border-color] duration-300 ${
         scrolled
-          ? "border-line shadow-[0_8px_30px_-18px_rgba(11,42,107,0.35)]"
+          ? "border-line shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)]"
           : "border-transparent"
       }`}
     >
@@ -117,7 +117,7 @@ export default function Navbar() {
           <Link
             href="/#rooms"
             onClick={(e) => goTo(e, "rooms")}
-            className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep"
+            className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep"
           >
             Book a room
           </Link>

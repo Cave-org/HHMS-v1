@@ -92,10 +92,10 @@ export default function SearchBar() {
       {/* Soft blue glow behind the card */}
       <div
         aria-hidden="true"
-        className="absolute -inset-x-4 -bottom-3 top-8 -z-10 rounded-[32px] bg-brand/5 blur-2xl"
+        className="absolute -inset-x-4 -bottom-3 top-8 -z-10 rounded-3xl bg-brand/5 blur-2xl"
       />
 
-      <div className="grid grid-cols-1 gap-1 rounded-2xl border border-line bg-white p-2 shadow-[0_16px_40px_-28px_rgba(11,42,107,0.25)] sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:gap-1.5">
+      <div className="grid grid-cols-1 gap-1 rounded-2xl border border-line bg-white p-2 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:gap-1.5">
         <Field icon={<Building2 size={19} />} label="Block" isSet={draft.block !== "Any"}>
           <select
             className={selectClass(draft.block !== "Any")}
@@ -150,7 +150,7 @@ export default function SearchBar() {
 
         <button
           type="submit"
-          className="group/btn flex items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-[15px] font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-all hover:-translate-y-0.5 hover:bg-brand-deep active:translate-y-0 sm:ml-1"
+          className="group/btn flex items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 text-[15px] font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-all hover:-translate-y-0.5 hover:bg-brand-deep active:translate-y-0 sm:ml-1"
         >
           <SearchIcon size={18} aria-hidden="true" />
           <span>

@@ -30,7 +30,7 @@ const columns = [
 export default function Footer() {
   return (
     <footer className="px-3 pb-3 pt-6 sm:px-4 sm:pb-4">
-      <div className="relative isolate overflow-hidden rounded-[32px] bg-brand-deep text-white sm:rounded-[40px]">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-brand-deep text-white sm:rounded-[28px]">
         {/* Soft light in the corners */}
         <div
           aria-hidden="true"
@@ -52,7 +52,7 @@ export default function Footer() {
                 </span>
                 Rooms open for next semester
               </p>
-              <h2 className="mt-7 max-w-2xl font-serif text-4xl leading-[1.08] tracking-tight sm:text-6xl">
+              <h2 className="mt-7 max-w-2xl font-serif text-4xl leading-[1.08] sm:text-6xl font-semibold tracking-[-0.04em]">
                 We keep the lights on.{" "}
                 <span className="text-white/45">You focus on the degree.</span>
               </h2>
@@ -125,7 +125,7 @@ export default function Footer() {
         {/* Giant wordmark */}
         <p
           aria-hidden="true"
-          className="pointer-events-none -mb-[3.5vw] -mt-2 select-none bg-linear-to-b from-white/20 to-white/0 bg-clip-text text-center font-serif text-[21vw] font-semibold leading-[0.8] tracking-[-0.04em] text-transparent"
+          className="pointer-events-none -mb-[3.5vw] -mt-2 select-none bg-linear-to-b from-white/20 to-white/0 bg-clip-text text-center font-serif text-[21vw] leading-[0.8] text-transparent font-semibold tracking-[-0.04em]"
         >
           Harmony
         </p>

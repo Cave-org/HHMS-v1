@@ -1,38 +1,43 @@
 @import "tailwindcss";
 
 @theme {
-  /* Blues */
-  --color-brand: #1f4fd1;
-  --color-brand-deep: #0b2a6b;
-  --color-sky: #e9f1fe;
-  --color-ice: #d6e5fb;
-  --color-cornflower: #bcd4f8;
-  --color-mist: #f5f8fd;
-
-  /* Text and lines */
-  --color-ink: #0c1a33;
-  --color-muted: #5b6b86;
-  --color-faded: #a3b2cc;
-  --color-line: #e2e9f4;
-
-  /* Dashboard palette: ocean blue, cornflower, aqua, mint */
+  /*
+    One palette for the whole app (shadcn-style: neutral surfaces, colour only where it means something).
+    Ocean #3674B5 for actions, cornflower #578FCA for hover, aqua #A1E3F9 and mint #D1F8EF for soft highlights.
+    The older token names (brand, sky, ink, ...) are kept so existing classes pick up the new values.
+  */
   --color-ocean: #3674b5;
   --color-ocean-2: #578fca;
   --color-ocean-ink: #1f4f85;
   --color-aqua: #a1e3f9;
   --color-mint: #d1f8ef;
-  --shadow-panel: 0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),
-    0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --font-geist: "Geist Variable", "Geist", Arial, sans-serif;
+
+  --color-brand: #3674b5;
+  --color-brand-deep: #1f4f85;
+  --color-sky: #eef7fc;
+  --color-ice: #d9f1fb;
+  --color-cornflower: #a1e3f9;
+  --color-mist: #fafafa;
+
+  /* Text and lines (neutral) */
+  --color-ink: #0a0a0a;
+  --color-muted: #737373;
+  --color-faded: #a3a3a3;
+  --color-line: #e5e5e5;
 
   /* Status */
   --color-ok: #1f9d6b;
-  --color-danger: #c7372f;
+  --color-danger: #dc2626;
 
-  /* Type */
-  --font-sans: "Luxe Uno", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  /* Headings use Luxe Uno too (the "font-serif" class name is kept for now) */
-  --font-serif: "Luxe Uno", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Surfaces */
+  --shadow-panel: 0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),
+    0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-pop: 0 0 0 1px rgb(23 23 23 / 0.06), 0 24px 60px -20px rgb(0 0 0 / 0.3);
+
+  /* Type: Geist everywhere ("font-serif" is kept as a name for headings) */
+  --font-geist: "Geist Variable", "Geist", Arial, sans-serif;
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
 
   /* Motion */
   --animate-rise: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -96,8 +101,8 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 3px;
+  outline: 2px solid rgb(54 116 181 / 0.45);
+  outline-offset: 2px;
   border-radius: 8px;
 }
 
@@ -113,21 +118,16 @@ dialog[open] {
   animation: var(--animate-pop);
 }
 dialog::backdrop {
-  background: rgb(11 30 70 / 0.55);
-  backdrop-filter: blur(8px);
-  animation: var(--animate-fade);
-}
-/* Dashboard dialogs: neutral, shadcn-style backdrop */
-dialog.dash-dialog::backdrop {
   background: rgb(18 42 72 / 0.4);
   backdrop-filter: blur(3px);
+  animation: var(--animate-fade);
 }
 
-/* Loading skeleton: soft blue block with a gentle moving sheen */
+/* Loading skeleton: neutral block with a gentle moving sheen */
 @utility skeleton {
   position: relative;
   overflow: hidden;
-  background-color: var(--color-sky);
+  background-color: var(--color-neutral-100);
   &::after {
     content: "";
     position: absolute;

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/geist";
 import { DashboardProvider } from "@/components/dashboard/DashboardStore";
 import Sidebar from "@/components/dashboard/Sidebar";
 import Topbar from "@/components/dashboard/Topbar";

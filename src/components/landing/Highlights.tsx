@@ -2,7 +2,7 @@ import { CreditCard } from "lucide-react";
 
 function ReservePreview() {
   return (
-    <div className="w-52 rounded-3xl bg-white p-4 shadow-[0_16px_36px_-20px_rgba(11,42,107,0.45)]">
+    <div className="w-52 rounded-3xl bg-white p-4 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)]">
       <p className="text-xs text-muted">Step 2 of 3</p>
       <div className="mt-2 flex gap-1" aria-hidden="true">
         <span className="h-1 flex-1 rounded-full bg-brand" />
@@ -20,7 +20,7 @@ function ReservePreview() {
 
 function PayPreview() {
   return (
-    <div className="w-56 rounded-3xl bg-white p-2 shadow-[0_16px_36px_-20px_rgba(11,42,107,0.45)]">
+    <div className="w-56 rounded-3xl bg-white p-2 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)]">
       <div className="flex items-center gap-3 rounded-2xl border-2 border-brand px-3 py-2.5">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ffcc00] text-xs font-bold text-ink">
           M
@@ -47,7 +47,7 @@ function RepairPreview() {
     { label: "Fixed", done: false },
   ];
   return (
-    <div className="w-52 rounded-3xl bg-white p-4 shadow-[0_16px_36px_-20px_rgba(11,42,107,0.45)]">
+    <div className="w-52 rounded-3xl bg-white p-4 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)]">
       <p className="text-sm font-medium text-ink">Leaking tap</p>
       <p className="text-xs text-muted">Room A-204</p>
       <ol className="mt-3 space-y-2">
@@ -95,7 +95,7 @@ export default function Highlights() {
         {items.map((it) => (
           <li key={it.title}>
             <div
-              className={`flex aspect-[6/5] items-center justify-center rounded-[40px] transition-transform duration-500 ease-out hover:-translate-y-1 ${it.bg}`}
+              className={`flex aspect-[6/5] items-center justify-center rounded-[28px] transition-transform duration-500 ease-out hover:-translate-y-1 ${it.bg}`}
             >
               {it.preview}
             </div>

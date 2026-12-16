@@ -16,7 +16,7 @@ export default function Loading() {
         </div>
       </div>
       <div className="hidden p-4 lg:block">
-        <Skeleton className="h-full rounded-[40px]" />
+        <Skeleton className="h-full rounded-[28px]" />
       </div>
     </div>
   );

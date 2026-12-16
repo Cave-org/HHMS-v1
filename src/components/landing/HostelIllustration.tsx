@@ -61,12 +61,12 @@ export default function HostelIllustration({
 
       {/* Main block */}
       <rect x="90" y="120" width="520" height="250" rx="8" fill="url(#wall)" stroke="#bcd4f8" />
-      <rect x="80" y="104" width="540" height="24" rx="6" fill="#0b2a6b" />
+      <rect x="80" y="104" width="540" height="24" rx="6" fill="#1f4f85" />
       <text
         x="350"
         y="121"
         textAnchor="middle"
-        fontFamily="Luxe Uno, Inter Variable, sans-serif"
+        fontFamily="Geist Variable, Geist, sans-serif"
         fontSize="15"
         letterSpacing="2"
         fill="#ffffff"
@@ -86,7 +86,7 @@ export default function HostelIllustration({
                 height="40"
                 rx="4"
                 fill={lit ? "#ffffff" : "#9fbbe8"}
-                stroke={lit ? "#1f4fd1" : "none"}
+                stroke={lit ? "#3674b5" : "none"}
                 strokeWidth="1.5"
               />
               <rect x={108 + c * 49} y={186 + r * 62} width="40" height="5" rx="2" fill="#d6e5fb" />
@@ -96,15 +96,15 @@ export default function HostelIllustration({
       )}
 
       {/* Entrance */}
-      <rect x="315" y="315" width="70" height="55" rx="4" fill="#1f4fd1" />
-      <rect x="300" y="306" width="100" height="10" rx="4" fill="#0b2a6b" />
+      <rect x="315" y="315" width="70" height="55" rx="4" fill="#3674b5" />
+      <rect x="300" y="306" width="100" height="10" rx="4" fill="#1f4f85" />
 
       {/* Trees */}
       <g>
-        <rect x="46" y="320" width="6" height="50" fill="#0b2a6b" />
-        <circle cx="49" cy="310" r="28" fill="#1f4fd1" opacity="0.85" />
-        <rect x="748" y="330" width="6" height="40" fill="#0b2a6b" />
-        <circle cx="751" cy="320" r="22" fill="#1f4fd1" opacity="0.7" />
+        <rect x="46" y="320" width="6" height="50" fill="#1f4f85" />
+        <circle cx="49" cy="310" r="28" fill="#3674b5" opacity="0.85" />
+        <rect x="748" y="330" width="6" height="40" fill="#1f4f85" />
+        <circle cx="751" cy="320" r="22" fill="#3674b5" opacity="0.7" />
       </g>
 
       {/* Ground */}

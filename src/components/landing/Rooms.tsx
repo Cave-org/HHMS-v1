@@ -39,11 +39,11 @@ function RoomCard({ room, onOpen }: { room: Room; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="block w-full rounded-3xl text-left sm:rounded-[32px]"
+        className="block w-full rounded-3xl text-left sm:rounded-3xl"
         aria-label={`View room ${room.id}, Block ${room.block}, ${cedis(room.price)} a semester`}
       >
         <div
-          className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-3xl bg-linear-to-b sm:rounded-[32px] ${room.tint}`}
+          className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-3xl bg-linear-to-b sm:rounded-3xl ${room.tint}`}
         >
           <Icon size={40} strokeWidth={1.6} className="text-brand" aria-hidden="true" />
           {room.photo && (
@@ -58,7 +58,7 @@ function RoomCard({ room, onOpen }: { room: Room; onOpen: () => void }) {
               {room.badge}
             </span>
           )}
-          <span className="absolute inset-x-4 bottom-4 hidden translate-y-2 sm:block rounded-full bg-white/95 py-2.5 text-center text-sm font-medium text-ink opacity-0 shadow-[0_10px_24px_-14px_rgba(11,42,107,0.6)] backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          <span className="absolute inset-x-4 bottom-4 hidden translate-y-2 sm:block rounded-full bg-white/95 py-2.5 text-center text-sm font-medium text-ink opacity-0 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
             View room
           </span>
         </div>
@@ -124,7 +124,7 @@ export default function Rooms() {
     <section id="rooms" className="mx-auto max-w-7xl px-5 pb-24 pt-20 sm:px-8 sm:pt-28">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">
+          <h2 className="font-serif text-3xl text-ink sm:text-4xl font-semibold tracking-[-0.04em]">
             Rooms open for next semester
           </h2>
           <p className="mt-2 text-muted" aria-live="polite">
@@ -173,8 +173,8 @@ export default function Rooms() {
           ))}
         </div>
       ) : (
-        <div className="mt-8 rounded-[32px] border border-dashed border-line bg-mist px-6 py-16 text-center">
-          <p className="font-serif text-2xl text-ink">No rooms match these filters</p>
+        <div className="mt-8 rounded-3xl border border-dashed border-line bg-mist px-6 py-16 text-center">
+          <p className="font-serif text-2xl text-ink font-semibold tracking-[-0.02em]">No rooms match these filters</p>
           <p className="mt-2 text-sm text-muted">
             Try another block or a higher budget, or see every room.
           </p>

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/geist";
 import "./globals.css";
-// After adding the Luxe Uno files to /public/fonts, uncomment this line:
-// import "./luxe-uno.css";
 
 export const metadata: Metadata = {
   title: "Harmony | Student hostel rooms, booked in minutes",

@@ -34,7 +34,7 @@ export default function SignupPage() {
       </div>
 
       <div className="hidden p-4 lg:block">
-        <div className="sticky top-4 h-[calc(100vh-2rem)] overflow-hidden rounded-[40px] bg-ice">
+        <div className="sticky top-4 h-[calc(100vh-2rem)] overflow-hidden rounded-[28px] bg-ice">
           <Image
             src={campusPhoto}
             placeholder="blur"
@@ -44,11 +44,11 @@ export default function SignupPage() {
             sizes="50vw"
             className="object-cover object-[50%_30%]"
           />
-          <div className="absolute bottom-6 left-6 right-6 max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_16px_40px_-20px_rgba(11,42,107,0.5)] backdrop-blur">
+          <div className="absolute bottom-6 left-6 right-6 max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sky text-brand">
               <ShieldCheck size={20} aria-hidden="true" />
             </span>
-            <p className="mt-4 font-serif text-2xl leading-snug text-ink">
+            <p className="mt-4 font-serif text-2xl leading-snug text-ink font-medium tracking-[-0.02em]">
               Every resident is a verified student.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted">

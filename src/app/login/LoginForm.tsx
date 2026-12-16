@@ -9,7 +9,7 @@ type Role = "Student" | "Staff";
 type Errors = { identifier?: string; password?: string };
 
 const fieldBase =
-  "flex h-14 items-center rounded-full border bg-white px-6 transition-[border-color,box-shadow] duration-200 focus-within:ring-4";
+  "flex h-11 items-center rounded-full border bg-white px-5 transition-[border-color,box-shadow] duration-200 focus-within:ring-[3px]";
 
 export default function LoginForm() {
   const params = useSearchParams();
@@ -116,12 +116,12 @@ export default function LoginForm() {
               }}
               aria-invalid={!!errors.identifier}
               aria-describedby={errors.identifier ? "identifier-error" : undefined}
-              className="w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted focus-visible:outline-none"
+              className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-faded focus-visible:outline-none"
               placeholder={role === "Student" ? "Student ID or email" : "Staff email"}
             />
           </label>
           {errors.identifier && (
-            <p id="identifier-error" className="mt-1.5 px-6 text-xs text-danger">
+            <p id="identifier-error" className="mt-1.5 px-5 text-xs text-danger">
               {errors.identifier}
             </p>
           )}
@@ -144,7 +144,7 @@ export default function LoginForm() {
                 aria-invalid={!!errors.password}
                 aria-describedby={errors.password ? "password-error" : undefined}
                 placeholder="Password"
-                className="w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted focus-visible:outline-none"
+                className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-faded focus-visible:outline-none"
               />
             </label>
             <button
@@ -176,7 +176,7 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3.5 text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-80"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3.5 text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-80"
         >
           {submitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
           {submitting ? "Logging in" : "Log in"}

@@ -32,7 +32,7 @@ export function LoadingRegion({
 export function RoomCardSkeleton() {
   return (
     <div>
-      <Skeleton className="aspect-[4/5] w-full rounded-3xl sm:rounded-[32px]" />
+      <Skeleton className="aspect-[4/5] w-full rounded-3xl sm:rounded-3xl" />
       <div className="mt-3 space-y-2 px-1">
         <Skeleton className="h-4 w-3/4 rounded-full" />
         <Skeleton className="h-3.5 w-1/2 rounded-full" />
@@ -53,7 +53,7 @@ export function RoomGridSkeleton({ count = 8 }: { count?: number }) {
 }
 
 export function FieldSkeleton({ className = "" }: { className?: string }) {
-  return <Skeleton className={`h-14 w-full rounded-full ${className}`} />;
+  return <Skeleton className={`h-11 w-full rounded-full ${className}`} />;
 }
 
 /** Placeholder for the login form while it starts up */
@@ -64,7 +64,7 @@ export function LoginFormSkeleton() {
       <FieldSkeleton />
       <FieldSkeleton />
       <Skeleton className="ml-auto h-3 w-28 rounded-full" />
-      <Skeleton className="h-14 w-full rounded-full" />
+      <Skeleton className="h-11 w-full rounded-full" />
       <Skeleton className="mx-auto h-3 w-8 rounded-full" />
       <FieldSkeleton />
     </LoadingRegion>
@@ -90,7 +90,7 @@ export function SignupSkeleton() {
         <FieldSkeleton />
         <FieldSkeleton />
         <FieldSkeleton />
-        <Skeleton className="h-14 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
       </div>
     </LoadingRegion>
   );

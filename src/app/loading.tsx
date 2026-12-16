@@ -29,7 +29,7 @@ export default function Loading() {
           <Skeleton className="mt-2 h-4 w-3/4 max-w-sm rounded-full" />
           <Skeleton className="mt-10 h-[76px] w-full max-w-[60rem] rounded-2xl" />
         </div>
-        <Skeleton className="mt-12 h-[380px] w-full rounded-[40px] sm:h-[520px] lg:h-[600px]" />
+        <Skeleton className="mt-12 h-[380px] w-full rounded-[28px] sm:h-[520px] lg:h-[600px]" />
       </div>
 
       {/* Rooms */}

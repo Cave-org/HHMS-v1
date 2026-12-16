@@ -326,7 +326,7 @@ export default function SignupFlow() {
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ok/15 text-ok">
           <Clock size={26} aria-hidden="true" />
         </span>
-        <h1 className="mt-6 font-serif text-4xl tracking-tight text-ink">
+        <h1 className="mt-6 font-serif text-4xl text-ink font-semibold tracking-[-0.04em]">
           You&apos;re almost in.
         </h1>
         <p className="mt-3 text-muted">
@@ -368,7 +368,7 @@ export default function SignupFlow() {
         </ol>
 
         <div className="mt-10 flex flex-wrap gap-3">
-          <BackHomeLink className="rounded-full bg-brand px-6 py-3.5 text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep">
+          <BackHomeLink className="rounded-full bg-brand px-6 py-3.5 text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep">
             Back to home
           </BackHomeLink>
           <Link
@@ -385,7 +385,7 @@ export default function SignupFlow() {
   /* ----- Steps ----- */
   return (
     <div ref={topRef} className="scroll-mt-24">
-      <h1 className="font-serif text-4xl tracking-tight text-ink">Create your account.</h1>
+      <h1 className="font-serif text-4xl text-ink font-semibold tracking-[-0.04em]">Create your account.</h1>
       <p className="mt-2 text-muted">
         Rooms are for students, so we&apos;ll ask about your studies. The hostel office
         approves every account before you can book.
@@ -709,7 +709,7 @@ export default function SignupFlow() {
               type="button"
               onClick={() => goTo(step - 1)}
               disabled={submitting}
-              className="flex h-14 items-center gap-2 rounded-full border border-line px-6 text-sm font-medium text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-50"
+              className="flex h-11 items-center gap-2 rounded-full border border-line px-6 text-sm font-medium text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-50"
             >
               <ArrowLeft size={16} aria-hidden="true" />
               Back
@@ -719,7 +719,7 @@ export default function SignupFlow() {
             <button
               type="submit"
               disabled={form.status === "not-student" && step === 1}
-              className="flex h-14 flex-1 items-center justify-center rounded-full bg-brand text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep disabled:cursor-not-allowed disabled:bg-faded disabled:shadow-none"
+              className="flex h-11 flex-1 items-center justify-center rounded-full bg-brand text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep disabled:cursor-not-allowed disabled:bg-faded disabled:shadow-none"
             >
               Continue
             </button>
@@ -728,7 +728,7 @@ export default function SignupFlow() {
               type="button"
               onClick={submit}
               disabled={submitting}
-              className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-brand text-sm font-medium text-white shadow-[0_6px_14px_-8px_rgba(31,79,209,0.45)] transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-80"
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-80"
             >
               {submitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
               {submitting ? "Sending application" : "Send for approval"}

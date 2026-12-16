@@ -11,10 +11,10 @@ import { ChevronDown, Eye, EyeOff } from "lucide-react";
 export type FieldSize = "md" | "sm";
 
 const shell =
-  "flex items-center rounded-full border bg-white px-6 transition-[border-color,box-shadow] duration-200 focus-within:ring-4";
+  "flex items-center rounded-full border bg-white px-5 transition-[border-color,box-shadow] duration-200 focus-within:ring-[3px]";
 
 function shellClass(error?: string, size: FieldSize = "md") {
-  return `${shell} ${size === "sm" ? "h-12" : "h-14"} ${
+  return `${shell} ${size === "sm" ? "h-12" : "h-11"} ${
     error
       ? "border-danger focus-within:ring-danger/15"
       : "border-line focus-within:border-brand focus-within:ring-brand/15"
@@ -22,12 +22,12 @@ function shellClass(error?: string, size: FieldSize = "md") {
 }
 
 const inputClass =
-  "w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted focus-visible:outline-none";
+  "w-full bg-transparent text-sm text-ink outline-none placeholder:text-faded focus-visible:outline-none";
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1.5 px-6 text-xs text-danger">
+    <p id={id} className="mt-1.5 px-5 text-xs text-danger">
       {message}
     </p>
   );
@@ -66,7 +66,7 @@ export function TextField({
       {error ? (
         <FieldError id={`${id}-error`} message={error} />
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 px-6 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 px-5 text-xs text-muted">
           {hint}
         </p>
       ) : null}
@@ -111,7 +111,7 @@ export function PasswordField({
       {error ? (
         <FieldError id={`${id}-error`} message={error} />
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 px-6 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 px-5 text-xs text-muted">
           {hint}
         </p>
       ) : null}
@@ -146,7 +146,7 @@ export function SelectField({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`w-full cursor-pointer appearance-none bg-transparent pr-8 text-[15px] outline-none focus-visible:outline-none ${
+          className={`w-full cursor-pointer appearance-none bg-transparent pr-8 text-sm outline-none focus-visible:outline-none ${
             value ? "text-ink" : "text-muted"
           }`}
         >

@@ -6,7 +6,7 @@ export default function Testimonial() {
     <section id="stories" className="border-t border-line bg-white">
       <div className="mx-auto max-w-5xl px-5 py-20 sm:px-8 sm:py-24">
         <blockquote>
-          <p className="font-serif text-2xl leading-snug text-ink sm:text-4xl">
+          <p className="font-serif text-2xl leading-snug text-ink sm:text-4xl font-medium tracking-[-0.04em]">
             &ldquo;I paid with MoMo from my phone at midnight, and my tap was fixed
             before my first lecture.&rdquo;
           </p>
@@ -14,7 +14,7 @@ export default function Testimonial() {
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-ice font-serif text-lg text-brand-deep"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-ice font-serif text-lg text-brand-deep font-semibold tracking-[-0.02em]"
               >
                 R
               </span>
@@ -26,12 +26,12 @@ export default function Testimonial() {
             <dl className="flex gap-10">
               <div className="border-l border-line pl-6">
                 <dt className="sr-only">Average repair time</dt>
-                <dd className="font-serif text-3xl text-ink">24 hrs</dd>
+                <dd className="font-serif text-3xl text-ink font-semibold tracking-[-0.04em]">24 hrs</dd>
                 <dd className="text-xs text-muted">average repair time</dd>
               </div>
               <div className="border-l border-line pl-6">
                 <dt className="sr-only">Resident rating</dt>
-                <dd className="font-serif text-3xl text-ink">4.8 / 5</dd>
+                <dd className="font-serif text-3xl text-ink font-semibold tracking-[-0.04em]">4.8 / 5</dd>
                 <dd className="text-xs text-muted">resident rating</dd>
               </div>
             </dl>

@@ -29,7 +29,7 @@ export default function Faq() {
     <section id="faq" className="border-t border-line">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
         <div>
-          <h2 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">
+          <h2 className="font-serif text-3xl text-ink sm:text-4xl font-semibold tracking-[-0.04em]">
             Questions students ask
           </h2>
           <p className="mt-3 max-w-sm text-muted">
