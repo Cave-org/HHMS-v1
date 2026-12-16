@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, GraduationCap, Loader2, BedDouble } from "lucide-react";
 
 type Role = "Student" | "Staff";
@@ -13,6 +13,7 @@ const fieldBase =
 
 export default function LoginForm() {
   const params = useSearchParams();
+  const router = useRouter();
   const room = params.get("room");
 
   const [role, setRole] = useState<Role>("Student");
@@ -45,8 +46,8 @@ export default function LoginForm() {
     setSubmitting(true);
     // TODO: connect to authentication once the backend is decided.
     await new Promise((r) => setTimeout(r, 900));
-    setSubmitting(false);
-    setNote("Log in isn't connected yet. This screen is a preview.");
+    // Prototype: any details open the sample student dashboard.
+    router.push("/dashboard");
   }
 
   const fieldClass = (hasError: boolean) =>
