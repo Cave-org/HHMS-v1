@@ -6,7 +6,6 @@ import BackHomeLink from "@/components/nav/BackHomeLink";
 import { navItems, useCurrentNav } from "./nav";
 import { useDashboard } from "./DashboardStore";
 import { billing, cedis } from "./data";
-import { btn } from "./ui";
 
 function Brand() {
   return (
@@ -26,7 +25,8 @@ const linkBase =
 
 export default function Sidebar() {
   const active = useCurrentNav().href;
-  const { balance, unreadCount, openPay } = useDashboard();
+  const { balance, paid, unreadCount, openPay } = useDashboard();
+  const pct = Math.min(100, Math.round((paid / billing.total) * 100));
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-neutral-200 bg-white px-4 py-5 lg:flex">
@@ -66,14 +66,34 @@ export default function Sidebar() {
       </nav>
 
       {balance > 0 && (
-        <div className="mt-auto rounded-2xl bg-mint p-4">
-          <p className="text-xs font-medium text-neutral-600">Due {billing.dueDate}</p>
-          <p className="mt-1 text-xl font-semibold tracking-tight text-neutral-950">
+        <div className="relative mt-auto overflow-hidden rounded-2xl border border-ocean/15 bg-aqua/25 p-4">
+          <div className="relative flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-ocean-ink">Balance due</p>
+            <p className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-ocean tabular-nums">{pct}% paid</p>
+          </div>
+          <p className="relative mt-1.5 text-lg font-semibold tracking-[-0.02em] text-neutral-950 tabular-nums">
             {cedis(balance)}
           </p>
-          <button type="button" onClick={openPay} className={`${btn.primary} mt-4 w-full`}>
-            Pay now
-          </button>
+          <div
+            className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/80"
+            role="progressbar"
+            aria-label="Fees paid"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+          >
+            <div className="h-full rounded-full bg-ocean transition-[width] duration-700" style={{ width: `${pct}%` }} />
+          </div>
+          <div className="relative mt-3.5 flex items-center justify-between gap-2">
+            <p className="text-xs text-neutral-600">Due {billing.dueDate}</p>
+            <button
+              type="button"
+              onClick={openPay}
+              className="inline-flex h-8 items-center rounded-full bg-ocean px-3.5 shadow-[0_1px_2px_rgb(54_116_181/0.3)] text-xs font-medium text-white transition-colors hover:bg-ocean-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ocean/30"
+            >
+              Pay now
+            </button>
+          </div>
         </div>
       )}
 
