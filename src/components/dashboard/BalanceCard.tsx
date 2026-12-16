@@ -4,14 +4,16 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { useDashboard } from "./DashboardStore";
 import { billing, cedis } from "./data";
+import { BalanceCardSkeleton } from "./Skeletons";
 
 const btnBase =
   "inline-flex h-10 flex-1 items-center justify-center rounded-[26px] px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50";
 
 export default function BalanceCard({ showHistoryLink = true }: { showHistoryLink?: boolean }) {
-  const { balance, paid, openPay } = useDashboard();
+  const { ready, balance, paid, openPay } = useDashboard();
   const pct = Math.min(100, Math.round((paid / billing.total) * 100));
   const settled = balance === 0;
+  if (!ready) return <BalanceCardSkeleton />;
 
   return (
     <section

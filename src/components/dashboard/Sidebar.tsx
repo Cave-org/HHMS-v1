@@ -6,6 +6,7 @@ import BackHomeLink from "@/components/nav/BackHomeLink";
 import { navItems, useCurrentNav } from "./nav";
 import { useDashboard } from "./DashboardStore";
 import { billing, cedis } from "./data";
+import { SidebarBalanceSkeleton } from "./Skeletons";
 
 function Brand() {
   return (
@@ -25,7 +26,7 @@ const linkBase =
 
 export default function Sidebar() {
   const active = useCurrentNav().href;
-  const { balance, paid, unreadCount, openPay } = useDashboard();
+  const { ready, balance, paid, unreadCount, openPay } = useDashboard();
   const pct = Math.min(100, Math.round((paid / billing.total) * 100));
 
   return (
@@ -65,7 +66,8 @@ export default function Sidebar() {
         </ul>
       </nav>
 
-      {balance > 0 && (
+      {!ready && <SidebarBalanceSkeleton />}
+      {ready && balance > 0 && (
         <div className="relative mt-auto overflow-hidden rounded-2xl border border-ocean/15 bg-aqua/25 p-4">
           <div className="relative flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-ocean-ink">Balance due</p>
@@ -97,7 +99,7 @@ export default function Sidebar() {
         </div>
       )}
 
-      <div className={`space-y-1 border-t border-neutral-200 pt-4 ${balance > 0 ? "mt-4" : "mt-auto"}`}>
+      <div className={`space-y-1 border-t border-neutral-200 pt-4 ${!ready || balance > 0 ? "mt-4" : "mt-auto"}`}>
         <Link
           href="/#faq"
           className={`${linkBase} text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950`}

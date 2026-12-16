@@ -6,6 +6,7 @@ import { useDashboard } from "./DashboardStore";
 import { billing, cedis, type Payment } from "./data";
 import { PanelHeader } from "./PageHeader";
 import { panel, textLink } from "./ui";
+import { PaymentsSkeleton } from "./Skeletons";
 
 function StatusBadge({ status }: { status: string }) {
   return (
@@ -91,8 +92,9 @@ function PaymentsTable({ rows, onDownload }: { rows: Payment[]; onDownload: (p: 
  * "preview" shows recent payments on the Overview; "full" groups every payment by semester.
  */
 export default function PaymentHistory({ variant = "preview" }: { variant?: "preview" | "full" }) {
-  const { payments, downloadReceipt } = useDashboard();
+  const { ready, payments, downloadReceipt } = useDashboard();
   const full = variant === "full";
+  if (!ready) return <PaymentsSkeleton full={full} />;
 
   if (!full) {
     return (

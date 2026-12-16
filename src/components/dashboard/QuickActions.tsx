@@ -4,9 +4,11 @@ import { ArrowUpRight, Download, Phone, Wallet, Wrench, type LucideIcon } from "
 import { useDashboard } from "./DashboardStore";
 import { office } from "./data";
 import { panel } from "./ui";
+import { QuickActionsSkeleton } from "./Skeletons";
 
 export default function QuickActions() {
-  const { openPay, openReport, payments, downloadReceipt, notify, balance } = useDashboard();
+  const { ready, openPay, openReport, payments, downloadReceipt, notify, balance } = useDashboard();
+  if (!ready) return <QuickActionsSkeleton />;
   const latest = payments[0];
 
   const actions: { icon: LucideIcon; title: string; text: string; onClick: () => void }[] = [

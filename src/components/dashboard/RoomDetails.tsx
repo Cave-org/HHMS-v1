@@ -8,6 +8,7 @@ import { useDashboard } from "./DashboardStore";
 import { office, room } from "./data";
 import { PanelHeader } from "./PageHeader";
 import { btn, panel, textLink } from "./ui";
+import { RoomDetailsSkeleton } from "./Skeletons";
 
 const facts = [
   { label: "Block", value: `Block ${room.block}` },
@@ -19,8 +20,9 @@ const facts = [
 ];
 
 export default function RoomDetails() {
-  const { openReport, requests } = useDashboard();
+  const { ready, openReport, requests } = useDashboard();
   const active = requests.filter((r) => r.status !== "resolved");
+  if (!ready) return <RoomDetailsSkeleton />;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

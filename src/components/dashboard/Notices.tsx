@@ -7,6 +7,7 @@ import { useDashboard } from "./DashboardStore";
 import type { Notice } from "./data";
 import { PanelHeader } from "./PageHeader";
 import { panel, tab, tag, textLink } from "./ui";
+import { NoticesSkeleton } from "./Skeletons";
 
 type Filter = "All" | "Unread" | Notice["tag"];
 const filters: Filter[] = ["All", "Unread", "Maintenance", "Office", "Community"];
@@ -16,10 +17,11 @@ const filters: Filter[] = ["All", "Unread", "Maintenance", "Office", "Community"
  * "preview" is the Overview panel (expand one at a time); "full" is the Notices page.
  */
 export default function Notices({ variant = "preview" }: { variant?: "preview" | "full" }) {
-  const { notices, unreadCount, markNoticeRead, markAllNoticesRead } = useDashboard();
+  const { ready, notices, unreadCount, markNoticeRead, markAllNoticesRead } = useDashboard();
   const full = variant === "full";
   const [openId, setOpenId] = useState<string | null>(notices[0]?.id ?? null);
   const [filter, setFilter] = useState<Filter>("All");
+  if (!ready) return <NoticesSkeleton full={full} rows={full ? 4 : 3} />;
 
   const filtered = notices.filter((n) =>
     filter === "All" ? true : filter === "Unread" ? n.unread : n.tag === filter,

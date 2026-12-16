@@ -4,10 +4,10 @@
  * wrap a group of them in <LoadingRegion> so the page announces "Loading".
  */
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
-export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`skeleton ${className}`} />;
+export function Skeleton({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden="true" className={`skeleton ${className}`} style={style} />;
 }
 
 export function LoadingRegion({

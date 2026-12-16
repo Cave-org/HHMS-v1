@@ -4,9 +4,11 @@ import { useDashboard } from "./DashboardStore";
 import { billing, cedis } from "./data";
 import { PanelHeader } from "./PageHeader";
 import { panel } from "./ui";
+import { FeeBreakdownSkeleton } from "./Skeletons";
 
 export default function FeeBreakdown() {
-  const { paid, balance } = useDashboard();
+  const { ready, paid, balance } = useDashboard();
+  if (!ready) return <FeeBreakdownSkeleton />;
 
   return (
     <section aria-labelledby="fees-title" className={`${panel} flex flex-col p-6`}>

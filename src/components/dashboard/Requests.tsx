@@ -7,6 +7,7 @@ import { useDashboard } from "./DashboardStore";
 import type { MaintenanceRequest, RequestStatus } from "./data";
 import { PanelHeader } from "./PageHeader";
 import { btn, panel, tab, textLink } from "./ui";
+import { RequestsSkeleton } from "./Skeletons";
 
 const statusInfo: Record<RequestStatus, { label: string; badge: string; dot: string; step: number }> = {
   open: { label: "Received", badge: "bg-neutral-100 text-neutral-700", dot: "bg-neutral-400", step: 1 },
@@ -103,9 +104,10 @@ function RequestRow({ r, full }: { r: MaintenanceRequest; full?: boolean }) {
  * "preview" shows the latest few on the Overview page; "full" is the Requests page.
  */
 export default function Requests({ variant = "preview" }: { variant?: "preview" | "full" }) {
-  const { requests, openReport } = useDashboard();
+  const { ready, requests, openReport } = useDashboard();
   const [filter, setFilter] = useState<Filter>("all");
   const full = variant === "full";
+  if (!ready) return <RequestsSkeleton full={full} rows={full ? 4 : 3} />;
 
   const active = requests.filter((r) => r.status !== "resolved");
   const fixed = requests.filter((r) => r.status === "resolved");

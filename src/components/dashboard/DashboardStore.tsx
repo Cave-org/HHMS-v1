@@ -29,6 +29,8 @@ import ReportDialog from "./ReportDialog";
 type Toast = { id: number; message: string };
 
 type Store = {
+  /** False while the student's data is loading. Panels show skeletons until then. */
+  ready: boolean;
   payments: Payment[];
   paid: number;
   balance: number;
@@ -61,6 +63,13 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [payOpen, setPayOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [ready, setReady] = useState(false);
+
+  // TODO: replace with the real API call. The short delay stands in for the network.
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 900);
+    return () => clearTimeout(t);
+  }, []);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const notify = useCallback((message: string) => {
@@ -106,6 +115,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(
     () => ({
+      ready,
       payments,
       paid,
       balance: Math.max(0, billing.total - paid),
@@ -125,7 +135,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       notify,
       downloadReceipt,
     }),
-    [payments, paid, requests, notices, notify, downloadReceipt],
+    [ready, payments, paid, requests, notices, notify, downloadReceipt],
   );
 
   return (

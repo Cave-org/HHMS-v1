@@ -6,9 +6,13 @@ import Photo from "@/components/landing/Photo";
 import { unsplash } from "@/components/landing/unsplash";
 import { room } from "./data";
 import { panel, textLink } from "./ui";
+import { useDashboard } from "./DashboardStore";
+import { RoomCardSkeleton } from "./Skeletons";
 
 /** Room summary on the Overview page. */
 export default function RoomCard() {
+  const { ready } = useDashboard();
+  if (!ready) return <RoomCardSkeleton />;
   return (
     <section aria-labelledby="room-title" className={`${panel} overflow-hidden`}>
       <div className="grid h-full sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
