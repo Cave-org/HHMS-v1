@@ -129,6 +129,9 @@ export default function BookingFlow() {
       await book(input.data);
       notify("Bed held for you. Pay your deposit to confirm it.");
       router.push("/dashboard");
+      // Pages stay alive in the background, so don't leave this one stuck on "Holding your bed".
+      setBusy(false);
+      setAgreed(false);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

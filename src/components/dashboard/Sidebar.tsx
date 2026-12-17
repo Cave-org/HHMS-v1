@@ -26,7 +26,7 @@ export { Brand };
 const linkBase = "flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors [&_svg]:size-4";
 
 export default function Sidebar() {
-  const { data, balance, paid, unreadCount, permissions, openPay } = useDashboard();
+  const { data, balance, paid, unreadCount, permissions, openPay, clearSession } = useDashboard();
   const billing = data?.billing ?? null;
   const pct = billing ? Math.min(100, Math.round((paid / billing.total) * 100)) : 0;
   const showBalance = Boolean(billing) && balance > 0;
@@ -135,6 +135,7 @@ export default function Sidebar() {
           )}
         </ActivePage>
         <LogoutButton
+          onLoggedOut={clearSession}
           className={`${linkBase} w-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 disabled:opacity-60`}
         >
           <LogOut aria-hidden="true" />

@@ -57,6 +57,8 @@ type Store = {
   data: DashboardSnapshot | null;
   loadError: string | null;
   reload: () => void;
+  /** Forget everything about the current student (on log out). */
+  clearSession: () => void;
 
   /* Derived values (all money in pesewas) */
   paid: number;
@@ -137,6 +139,16 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     load();
   }, [load]);
 
+  const clearSession = useCallback(() => {
+    loadId.current += 1; // ignore any load still in flight
+    setData(null);
+    setStatus("loading");
+    setLoadError(null);
+    setPayOpen(false);
+    setReportOpen(false);
+    setToast(null);
+  }, []);
+
   const notify = useCallback((message: string, tone: ToastTone = "success") => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast({ id: Date.now(), message, tone });
@@ -178,6 +190,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       data,
       loadError,
       reload,
+      clearSession,
       paid,
       balance,
       unreadCount: data ? data.notices.filter((n) => n.unread).length : 0,
@@ -235,7 +248,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         notify(`Receipt ${payment.id} downloaded`);
       },
     };
-  }, [status, data, loadError, reload, update, replaceRequest, setStudent, notify]);
+  }, [status, data, loadError, reload, clearSession, update, replaceRequest, setStudent, notify]);
 
   return (
     <DashboardContext.Provider value={value}>

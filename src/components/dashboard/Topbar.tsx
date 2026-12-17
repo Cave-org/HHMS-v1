@@ -33,7 +33,7 @@ const popover =
   "animate-rise absolute right-0 mt-2 overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_rgb(23_23_23/0.06),0_12px_32px_-12px_rgb(0_0_0/0.18)]";
 
 export default function Topbar() {
-  const { data, unreadCount, markNoticesRead } = useDashboard();
+  const { data, unreadCount, markNoticesRead, clearSession } = useDashboard();
   const student = data?.student;
   const notices = data?.notices ?? [];
   const markNoticeRead = (id: string) => markNoticesRead([id]);
@@ -180,7 +180,13 @@ export default function Topbar() {
                   <User size={16} aria-hidden="true" />
                   Profile and settings
                 </Link>
-                <LogoutButton className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-950 transition-colors hover:bg-neutral-100 disabled:opacity-60">
+                <LogoutButton
+                  onLoggedOut={() => {
+                    setMenuOpen(false);
+                    clearSession();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-950 transition-colors hover:bg-neutral-100 disabled:opacity-60"
+                >
                   <LogOut size={16} aria-hidden="true" />
                   Log out
                 </LogoutButton>

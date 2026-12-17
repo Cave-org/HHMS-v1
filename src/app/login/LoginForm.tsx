@@ -48,6 +48,11 @@ export default function LoginForm() {
         ? `/dashboard/book?room=${encodeURIComponent(room)}`
         : safeInternalPath(params.get("next"));
       router.replace(destination);
+      // Next.js keeps this page alive in the background after we leave, so reset it now:
+      // otherwise coming back shows a stuck "Logging in" button and still holds the password.
+      setPassword("");
+      setShowPassword(false);
+      setSubmitting(false);
     } catch (err) {
       setErrors({ form: errorMessage(err) });
       setSubmitting(false);
