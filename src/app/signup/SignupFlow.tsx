@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 import { ChoiceCards, FieldError, PasswordField, SelectField, TextField } from "@/components/forms/fields";
 import BackHomeLink from "@/components/nav/BackHomeLink";
+import type { ZodType } from "zod";
+import { email as emailRule, ghanaPhone, newPassword } from "@/lib/validation/common";
+import { DOCUMENT_UPLOAD, checkUpload } from "@/lib/validation/upload";
 
 /* ---------- Data ---------- */
 
@@ -85,8 +88,13 @@ const years = Array.from({ length: 7 }, (_, i) => String(2026 + i)).map((y) => (
   label: y,
 }));
 
-const MAX_FILE_MB = 5;
-const ACCEPTED = ["image/jpeg", "image/png", "application/pdf"];
+const MAX_FILE_MB = Math.round(DOCUMENT_UPLOAD.maxBytes / (1024 * 1024));
+
+/** First error message from a shared rule, or undefined if the value passes. */
+function ruleError(rule: ZodType, value: string): string | undefined {
+  const result = rule.safeParse(value);
+  return result.success ? undefined : result.error.issues[0]?.message;
+}
 
 /* ---------- Validation ---------- */
 
@@ -94,11 +102,13 @@ function validate(step: number, f: FormData): Errors {
   const e: Errors = {};
   if (step === 0) {
     if (f.fullName.trim().split(/\s+/).length < 2) e.fullName = "Enter your first and last name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = "Enter a valid email address.";
-    if (!/^(?:\+233|0)\d{9}$/.test(f.phone.replace(/[\s-]/g, "")))
-      e.phone = "Enter a Ghana phone number, like 024 000 0000.";
-    if (f.password.length < 8 || !/\d/.test(f.password))
-      e.password = "Use at least 8 characters, including a number.";
+    // Same rules as everywhere else in the app (src/lib/validation).
+    const emailError = ruleError(emailRule, f.email);
+    if (emailError) e.email = emailError;
+    const phoneError = ruleError(ghanaPhone, f.phone);
+    if (phoneError) e.phone = phoneError;
+    const passwordError = ruleError(newPassword, f.password);
+    if (passwordError) e.password = passwordError;
   }
   if (step === 1) {
     if (!f.status) e.status = "Choose the option that describes you.";
@@ -274,7 +284,8 @@ export default function SignupFlow() {
 
   async function submit() {
     setSubmitting(true);
-    // TODO: send the application and document to the backend once it's ready.
+    // TODO(backend): add `register()` to AuthApi (src/lib/api/types.ts) and call it here
+    // with the form data and document. The server must re-check every field and the file.
     await new Promise((r) => setTimeout(r, 1200));
     setReference(`HHMS-${Math.random().toString(36).slice(2, 8).toUpperCase()}`);
     setSubmitting(false);
@@ -283,12 +294,9 @@ export default function SignupFlow() {
 
   function acceptFile(file: File | undefined) {
     if (!file) return;
-    if (!ACCEPTED.includes(file.type)) {
-      setErrors((e) => ({ ...e, document: "Upload a JPG, PNG or PDF file." }));
-      return;
-    }
-    if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      setErrors((e) => ({ ...e, document: `Upload a file smaller than ${MAX_FILE_MB} MB.` }));
+    const problem = checkUpload(file, DOCUMENT_UPLOAD);
+    if (problem) {
+      setErrors((e) => ({ ...e, document: problem }));
       return;
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -445,7 +453,7 @@ export default function SignupFlow() {
                 value={form.password}
                 onChange={(e) => set("password", e.target.value)}
                 error={errors.password}
-                hint="At least 8 characters, including a number."
+                hint="At least 8 characters, with a letter and a number."
               />
             </>
           )}

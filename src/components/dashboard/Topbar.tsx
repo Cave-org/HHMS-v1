@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, ChevronsUpDown, LogOut, User } from "lucide-react";
 import BackHomeLink from "@/components/nav/BackHomeLink";
+import LogoutButton from "@/components/nav/LogoutButton";
+import { formatShortDate, initials } from "@/lib/format";
 import { Brand } from "./Sidebar";
-import { useCurrentNav } from "./nav";
+import ActivePage from "./ActivePage";
 import { useDashboard } from "./DashboardStore";
-import { student, room } from "./data";
 
 /** Closes a popover when clicking outside it or pressing Escape. */
 function useDismiss(open: boolean, close: () => void) {
@@ -32,12 +33,15 @@ const popover =
   "animate-rise absolute right-0 mt-2 overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_rgb(23_23_23/0.06),0_12px_32px_-12px_rgb(0_0_0/0.18)]";
 
 export default function Topbar() {
-  const { notices, unreadCount, markNoticeRead, markAllNoticesRead } = useDashboard();
+  const { data, unreadCount, markNoticesRead } = useDashboard();
+  const student = data?.student;
+  const notices = data?.notices ?? [];
+  const markNoticeRead = (id: string) => markNoticesRead([id]);
+  const markAllNoticesRead = () => markNoticesRead(notices.filter((n) => n.unread).map((n) => n.id));
   const [bellOpen, setBellOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const bellRef = useDismiss(bellOpen, () => setBellOpen(false));
   const menuRef = useDismiss(menuOpen, () => setMenuOpen(false));
-  const current = useCurrentNav();
 
   return (
     <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/90 backdrop-blur-md">
@@ -46,19 +50,23 @@ export default function Topbar() {
           <Brand />
         </BackHomeLink>
         <nav aria-label="Breadcrumb" className="hidden text-sm font-medium text-neutral-500 lg:block">
-          {current.href === "/dashboard" ? (
-            <span className="text-neutral-950">Overview</span>
-          ) : (
-            <>
-              <Link href="/dashboard" className="transition-colors hover:text-neutral-950">
-                Overview
-              </Link>
-              <span className="px-2 text-neutral-300">/</span>
-              <span className="text-neutral-950" aria-current="page">
-                {current.label}
-              </span>
-            </>
-          )}
+          <ActivePage>
+            {(current) =>
+              !current ? null : current.href === "/dashboard" && current.label === "Overview" ? (
+                <span className="text-neutral-950">Overview</span>
+              ) : (
+                <>
+                  <Link href="/dashboard" className="transition-colors hover:text-neutral-950">
+                    Overview
+                  </Link>
+                  <span className="px-2 text-neutral-300">/</span>
+                  <span className="text-neutral-950" aria-current="page">
+                    {current.label}
+                  </span>
+                </>
+              )
+            }
+          </ActivePage>
         </nav>
 
         <div className="flex items-center gap-1.5">
@@ -107,11 +115,13 @@ export default function Topbar() {
                           aria-hidden="true"
                         />
                         <span className="min-w-0">
-                          <span className={`block text-sm ${n.unread ? "font-medium text-neutral-950" : "text-neutral-500"}`}>
+                          <span
+                            className={`block text-sm ${n.unread ? "font-medium text-neutral-950" : "text-neutral-500"}`}
+                          >
                             {n.title}
                             {n.unread && <span className="sr-only"> (unread)</span>}
                           </span>
-                          <span className="mt-0.5 block text-xs text-neutral-500">{n.date}</span>
+                          <span className="mt-0.5 block text-xs text-neutral-500">{formatShortDate(n.date)}</span>
                         </span>
                       </button>
                     </li>
@@ -143,38 +153,37 @@ export default function Topbar() {
               className="flex items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-neutral-100 sm:pr-2.5"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-aqua/50 text-xs font-semibold text-ocean-ink">
-                {student.initials}
+                {student ? initials(student.fullName) : ""}
               </span>
               <span className="hidden text-left sm:block">
                 <span className="block text-sm font-medium leading-tight">
-                  {student.fullName.split(" ").slice(0, 2).join(" ")}
+                  {student ? student.fullName.split(" ").slice(0, 2).join(" ") : "\u00a0"}
                 </span>
-                <span className="block text-xs leading-tight text-neutral-500">Room {room.id}</span>
+                <span className="block text-xs leading-tight text-neutral-500">
+                  {data?.room ? `Room ${data.room.roomId}` : "Student"}
+                </span>
               </span>
               <ChevronsUpDown size={14} className="hidden text-neutral-400 sm:block" aria-hidden="true" />
             </button>
             {menuOpen && (
               <div className={`${popover} w-60 p-1.5`}>
                 <div className="px-2.5 py-2">
-                  <p className="text-sm font-medium">{student.fullName}</p>
-                  <p className="text-xs text-neutral-500">{student.email}</p>
+                  <p className="text-sm font-medium">{student?.fullName}</p>
+                  <p className="text-xs text-neutral-500">{student?.email}</p>
                 </div>
                 <div className="my-1 h-px bg-neutral-100" />
-                <button
-                  type="button"
-                  disabled
-                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-400"
+                <Link
+                  href="/dashboard/profile"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-950 transition-colors hover:bg-neutral-100"
                 >
                   <User size={16} aria-hidden="true" />
-                  Profile
-                  <span className="ml-auto rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-medium text-neutral-500">
-                    Soon
-                  </span>
-                </button>
-                <BackHomeLink className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-950 transition-colors hover:bg-neutral-100">
+                  Profile and settings
+                </Link>
+                <LogoutButton className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-950 transition-colors hover:bg-neutral-100 disabled:opacity-60">
                   <LogOut size={16} aria-hidden="true" />
                   Log out
-                </BackHomeLink>
+                </LogoutButton>
               </div>
             )}
           </div>

@@ -3,18 +3,22 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, GraduationCap, Loader2, BedDouble } from "lucide-react";
+import { BedDouble, Eye, EyeOff, GraduationCap, Loader2 } from "lucide-react";
+import { authField, authInput, authSubmit } from "@/components/auth/AuthShell";
+import { authApi, errorMessage } from "@/lib/api";
+import { safeInternalPath } from "@/lib/security";
+import { fieldErrors, id as idSchema } from "@/lib/validation/common";
+import { loginSchema } from "@/lib/validation/schemas";
 
 type Role = "Student" | "Staff";
-type Errors = { identifier?: string; password?: string };
-
-const fieldBase =
-  "flex h-11 items-center rounded-full border bg-white px-5 transition-[border-color,box-shadow] duration-200 focus-within:ring-[3px]";
+type Errors = { identifier?: string; password?: string; form?: string };
 
 export default function LoginForm() {
   const params = useSearchParams();
   const router = useRouter();
-  const room = params.get("room");
+  // Only accept a well-formed room id from the URL; anything else is ignored.
+  const roomParam = params.get("room");
+  const room = roomParam && idSchema.safeParse(roomParam).success ? roomParam : null;
 
   const [role, setRole] = useState<Role>("Student");
   const [identifier, setIdentifier] = useState("");
@@ -24,38 +28,33 @@ export default function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [note, setNote] = useState("");
 
-  function validate(): Errors {
-    const e: Errors = {};
-    if (!identifier.trim()) {
-      e.identifier =
-        role === "Student" ? "Enter your student ID or email." : "Enter your staff email.";
-    }
-    if (!password) e.password = "Enter your password.";
-    return e;
-  }
-
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
-    const e = validate();
-    setErrors(e);
     setNote("");
-    if (Object.keys(e).length > 0) {
+    const result = loginSchema.safeParse({ identifier, password });
+    if (!result.success) {
+      const e = fieldErrors(result.error);
+      setErrors(e);
       document.getElementById(e.identifier ? "identifier" : "password")?.focus();
       return;
     }
-    setSubmitting(true);
-    // TODO: connect to authentication once the backend is decided.
-    await new Promise((r) => setTimeout(r, 900));
-    // Prototype: any details open the sample student dashboard.
-    router.push("/dashboard");
-  }
 
-  const fieldClass = (hasError: boolean) =>
-    `${fieldBase} ${
-      hasError
-        ? "border-danger focus-within:ring-danger/15"
-        : "border-line focus-within:border-brand focus-within:ring-brand/15"
-    }`;
+    setErrors({});
+    setSubmitting(true);
+    try {
+      await authApi().login(result.data);
+      // Never redirect to a URL from the query string without checking it stays on this site.
+      const destination = room
+        ? `/dashboard/book?room=${encodeURIComponent(room)}`
+        : safeInternalPath(params.get("next"));
+      router.replace(destination);
+    } catch (err) {
+      setErrors({ form: errorMessage(err) });
+      setSubmitting(false);
+      setPassword("");
+      document.getElementById("password")?.focus();
+    }
+  }
 
   return (
     <>
@@ -64,10 +63,7 @@ export default function LoginForm() {
           <BedDouble size={18} className="shrink-0" aria-hidden="true" />
           <span>
             Log in to reserve <strong className="font-semibold">Room {room}</strong>. New here?{" "}
-            <Link
-              href={`/signup?room=${encodeURIComponent(room)}`}
-              className="font-medium underline underline-offset-4"
-            >
+            <Link href={`/signup?room=${encodeURIComponent(room)}`} className="font-medium underline underline-offset-4">
               Create an account
             </Link>
           </span>
@@ -75,11 +71,7 @@ export default function LoginForm() {
       )}
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
-        <div
-          role="radiogroup"
-          aria-label="Log in as"
-          className="mb-2 inline-flex rounded-full bg-mist p-1"
-        >
+        <div role="radiogroup" aria-label="Log in as" className="mb-2 inline-flex rounded-full bg-mist p-1">
           {(["Student", "Staff"] as Role[]).map((r) => (
             <button
               key={r}
@@ -100,23 +92,23 @@ export default function LoginForm() {
         </div>
 
         <div>
-          <label htmlFor="identifier" className={fieldClass(!!errors.identifier)}>
-            <span className="sr-only">
-              {role === "Student" ? "Student ID or email" : "Staff email"}
-            </span>
+          <label htmlFor="identifier" className={authField(Boolean(errors.identifier))}>
+            <span className="sr-only">{role === "Student" ? "Student ID or email" : "Staff email"}</span>
             <input
               id="identifier"
               type="text"
               name="identifier"
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               value={identifier}
               onChange={(e) => {
                 setIdentifier(e.target.value);
                 if (errors.identifier) setErrors({ ...errors, identifier: undefined });
               }}
-              aria-invalid={!!errors.identifier}
+              aria-invalid={Boolean(errors.identifier)}
               aria-describedby={errors.identifier ? "identifier-error" : undefined}
-              className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-faded focus-visible:outline-none"
+              className={authInput}
               placeholder={role === "Student" ? "Student ID or email" : "Staff email"}
             />
           </label>
@@ -128,7 +120,7 @@ export default function LoginForm() {
         </div>
 
         <div>
-          <div className={`${fieldClass(!!errors.password)} gap-3`}>
+          <div className={`${authField(Boolean(errors.password))} gap-3`}>
             <label htmlFor="password" className="min-w-0 flex-1">
               <span className="sr-only">Password</span>
               <input
@@ -141,10 +133,10 @@ export default function LoginForm() {
                   setPassword(e.target.value);
                   if (errors.password) setErrors({ ...errors, password: undefined });
                 }}
-                aria-invalid={!!errors.password}
+                aria-invalid={Boolean(errors.password)}
                 aria-describedby={errors.password ? "password-error" : undefined}
                 placeholder="Password"
-                className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-faded focus-visible:outline-none"
+                className={authInput}
               />
             </label>
             <button
@@ -157,27 +149,23 @@ export default function LoginForm() {
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-          <div className="mt-1.5 flex items-start justify-between gap-4 px-6">
+          <div className="mt-1.5 flex items-start justify-between gap-4 px-5">
             <p id="password-error" className="text-xs text-danger">
               {errors.password}
             </p>
-            <button
-              type="button"
-              onClick={() =>
-                setNote("Password reset isn't available yet. Ask the hostel office for help.")
-              }
-              className="shrink-0 text-xs font-medium text-brand hover:underline"
-            >
+            <Link href="/forgot-password" className="shrink-0 text-xs font-medium text-brand hover:underline">
               Forgot password?
-            </button>
+            </Link>
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-brand py-3.5 text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-80"
-        >
+        {errors.form && (
+          <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
+            {errors.form}
+          </p>
+        )}
+
+        <button type="submit" disabled={submitting} className={authSubmit}>
           {submitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
           {submitting ? "Logging in" : "Log in"}
         </button>

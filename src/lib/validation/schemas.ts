@@ -1,0 +1,127 @@
+import { z } from "zod";
+import { REQUEST_CATEGORIES } from "@/lib/domain/types";
+import { formatCedis } from "@/lib/format";
+import { email, ghanaPhone, id, newPassword, text } from "./common";
+
+/* ---------- Auth ---------- */
+
+/** Student ID (8–10 digits) or email address. */
+export const loginIdentifier = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, "Enter your student ID or email.")
+  .max(254, "That's too long.")
+  .refine(
+    (v) => /^\d{8,10}$/.test(v) || z.email().safeParse(v).success,
+    "Enter a student ID (8 to 10 digits) or an email address.",
+  );
+
+export const loginSchema = z.object({
+  identifier: loginIdentifier,
+  // Never apply "new password" rules at login: old passwords must still work.
+  password: z.string().min(1, "Enter your password.").max(128, "Use at most 128 characters."),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const forgotPasswordSchema = z.object({ email });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    token: z
+      .string()
+      .min(16, "This reset link is invalid or incomplete.")
+      .max(512, "This reset link is invalid.")
+      .regex(/^[A-Za-z0-9_-]+$/, "This reset link is invalid."),
+    password: newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "The passwords don't match." });
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/* ---------- Payments ---------- */
+
+export const PAYMENT_METHODS = ["MTN MoMo", "Telecel Cash", "AT Money", "Card"] as const;
+
+/**
+ * A payment towards the student's balance. Limits depend on the account, so
+ * this is a factory: pass the balance and the smallest part payment (both in pesewas).
+ */
+export function paymentSchema(limits: { balance: number; minimum: number }) {
+  const { balance, minimum } = limits;
+  const min = Math.min(minimum, balance);
+  const range = `Enter an amount between ${formatCedis(min)} and ${formatCedis(balance)}.`;
+  return z
+    .object({
+      amount: z
+        .number("Enter an amount.")
+        .int("Enter a whole amount.")
+        .min(min, range)
+        .max(balance, range),
+      method: z.enum(PAYMENT_METHODS, "Choose how you'll pay."),
+      phone: z.string().optional(),
+    })
+    .superRefine((v, ctx) => {
+      if (v.method === "Card") return;
+      const phone = ghanaPhone.safeParse(v.phone ?? "");
+      if (!phone.success) {
+        ctx.addIssue({ code: "custom", path: ["phone"], message: "Enter the Mobile Money number to charge, like 024 000 0000." });
+      }
+    });
+}
+export type PaymentInput = z.infer<ReturnType<typeof paymentSchema>>;
+
+/* ---------- Maintenance requests ---------- */
+
+export const reportRequestSchema = z.object({
+  category: z.enum(REQUEST_CATEGORIES, "Choose what kind of problem it is."),
+  title: text({ min: 4, max: 80, label: "a short description" }),
+  details: text({ max: 1000, label: "details" }).optional(),
+  urgent: z.boolean(),
+});
+export type ReportRequestInput = z.infer<typeof reportRequestSchema>;
+
+export const requestFollowUpSchema = z.object({
+  requestId: id,
+  note: text({ max: 500, label: "your note" }).optional(),
+});
+
+/* ---------- Booking ---------- */
+
+export const bookingSchema = z.object({
+  roomId: id,
+  bedId: id,
+  agreeToRules: z.literal(true, "Please agree to the hall rules to continue."),
+});
+export type BookingInput = z.infer<typeof bookingSchema>;
+
+/* ---------- Profile and settings ---------- */
+
+export const contactDetailsSchema = z.object({
+  email,
+  phone: ghanaPhone,
+});
+export type ContactDetailsInput = z.infer<typeof contactDetailsSchema>;
+
+export const emergencyContactSchema = z.object({
+  name: text({ min: 2, max: 80, label: "their name" }),
+  relationship: text({ min: 2, max: 40, label: "how you're related" }),
+  phone: ghanaPhone,
+});
+export type EmergencyContactInput = z.infer<typeof emergencyContactSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    current: z.string().min(1, "Enter your current password.").max(128),
+    password: newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "The passwords don't match." })
+  .refine((v) => v.password !== v.current, { path: ["password"], message: "Choose a password you haven't used here." });
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const notificationPreferencesSchema = z.object({
+  email: z.boolean(),
+  sms: z.boolean(),
+});

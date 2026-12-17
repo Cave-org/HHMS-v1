@@ -52,18 +52,19 @@ HHMS aims to solve this by bringing everything into one system.
 
 ## Current Status
 
-🟡 **Early development.** The landing page is built. Requirements, scope and the rest of the stack are still being discussed.
+🟡 **Early development.** The landing page, sign-up, log in and the student dashboard (booking, payments, requests, notices, profile) are built on sample data. The backend and the stack behind it are still being discussed.
 
 ---
 
 ## Getting Started
 
-The project currently runs on **Next.js** (App Router, TypeScript, Tailwind CSS). For now it holds the landing page, and the rest of the stack will be decided as we go.
+The front end runs on **Next.js** (App Router, TypeScript, Tailwind CSS), with **zod** for validation and **vitest** for tests. It uses sample data until the backend is connected. You need **Node 22** or newer.
 
 ```bash
 git clone https://github.com/Cave-org/HHMS-v1.git
 cd HHMS-v1
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
@@ -75,16 +76,21 @@ Then open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Builds the app for production |
 | `npm start` | Runs the production build |
 | `npm run lint` | Checks the code with ESLint |
+| `npm run typecheck` | Checks the TypeScript types |
+| `npm test` | Runs the unit tests |
+| `npm run check` | Lint, type-check and tests together: run before every pull request |
 
-Landing page components live in `src/components/landing/`.
+**New to the code?** Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for where things live, how data moves and the security rules.
 
 ---
 
 ## Contributing
 
 - Create a new branch for any work. Don't push directly to `main`.
-- Open a Pull Request and have a teammate review it before merging.
+- Open a Pull Request and have a teammate review it before merging. CI must pass.
 - Use GitHub Issues to track tasks and discussions.
+
+The full workflow, commit style and code rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 

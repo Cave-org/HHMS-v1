@@ -1,37 +1,40 @@
 "use client";
 
 import { ArrowUpRight, Download, Phone, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { formatDate } from "@/lib/format";
 import { useDashboard } from "./DashboardStore";
-import { office } from "./data";
-import { panel } from "./ui";
 import { QuickActionsSkeleton } from "./Skeletons";
+import { panel } from "./ui";
 
+type Action = { icon: LucideIcon; title: string; text: string; onClick: () => void };
+
+/** Shortcuts on the Overview. Only actions the student can take right now are shown. */
 export default function QuickActions() {
-  const { ready, openPay, openReport, payments, downloadReceipt, notify, balance } = useDashboard();
-  if (!ready) return <QuickActionsSkeleton />;
-  const latest = payments[0];
+  const { data, permissions, openPay, openReport, downloadReceipt, notify } = useDashboard();
+  if (!data) return <QuickActionsSkeleton />;
 
-  const actions: { icon: LucideIcon; title: string; text: string; onClick: () => void }[] = [
-    {
-      icon: Wallet,
-      title: "Pay fees",
-      text: balance > 0 ? "MoMo or card, in parts" : "You're all paid up",
-      onClick: openPay,
-    },
-    { icon: Wrench, title: "Report a problem", text: "Get something fixed", onClick: openReport },
-    {
+  const latest = data.payments[0];
+  const actions: Action[] = [];
+  if (permissions.canPay) {
+    actions.push({ icon: Wallet, title: "Pay fees", text: "MoMo or card, in parts", onClick: openPay });
+  }
+  if (permissions.canReport) {
+    actions.push({ icon: Wrench, title: "Report a problem", text: "Get something fixed", onClick: openReport });
+  }
+  if (latest) {
+    actions.push({
       icon: Download,
       title: "Latest receipt",
-      text: latest ? `${latest.id}, ${latest.date}` : "No payments yet",
-      onClick: () => latest && downloadReceipt(latest),
-    },
-    {
-      icon: Phone,
-      title: "Hall office",
-      text: office.phone,
-      onClick: () => notify("Calling isn't connected yet. Use the number shown."),
-    },
-  ];
+      text: `${latest.id}, ${formatDate(latest.date)}`,
+      onClick: () => downloadReceipt(latest),
+    });
+  }
+  actions.push({
+    icon: Phone,
+    title: "Hall office",
+    text: data.hall.office.phone,
+    onClick: () => notify(`Call the hall office on ${data.hall.office.phone}.`),
+  });
 
   return (
     <section aria-label="Quick actions">

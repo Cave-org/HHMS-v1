@@ -1,0 +1,147 @@
+# How the HHMS front end is built
+
+Read this before your first change. It explains where things live, how data
+moves, and the rules that keep the app safe and hard to break.
+
+## The stack
+
+- **Next.js 16** (App Router, Cache Components) with **TypeScript** in strict mode
+- **Tailwind CSS 4** for styling, **lucide-react** for icons
+- **zod** for validation, **vitest** for unit tests
+
+> This Next.js version changes some conventions from older ones. Check
+> `node_modules/next/dist/docs/` before using an API you haven't used here.
+
+## Folder map
+
+```
+src/
+├── app/                      Routes (one folder per URL)
+│   ├── (home)/               Landing page at "/"
+│   ├── login/ signup/        Auth pages
+│   ├── forgot-password/ reset-password/
+│   ├── dashboard/            Student dashboard (all its pages share layout.tsx)
+│   │   ├── (overview)/       /dashboard
+│   │   ├── book/ room/ requests/ requests/[id]/ notices/ payments/ profile/
+│   │   └── error.tsx         Crash screen inside the dashboard
+│   ├── error.tsx  global-error.tsx  not-found.tsx
+│   └── layout.tsx            Root layout: fonts, global CSS, page progress bar
+│
+├── components/
+│   ├── landing/              Landing page sections
+│   ├── auth/                 Shared layout and styles for auth pages
+│   ├── dashboard/            Dashboard screens, panels and the store
+│   │   ├── DashboardStore.tsx   ← all dashboard state and actions
+│   │   ├── booking/  profile/   Feature folders for bigger screens
+│   │   ├── ui.ts                Shared class names (buttons, panels, inputs)
+│   │   └── Skeletons.tsx        Loading placeholders
+│   ├── forms/ ui/ nav/       Shared building blocks
+│
+└── lib/                      No React here. Plain, testable TypeScript.
+    ├── domain/types.ts       What a Student, Booking, Payment… looks like
+    ├── api/                  The data layer (see below)
+    ├── validation/           zod schemas and upload rules, shared by every form
+    ├── format.ts             Money and date formatting
+    ├── security.ts           Safe redirects and file names
+    ├── receipt.ts            Receipt text and download
+    └── monitoring.ts         The one place errors are reported
+```
+
+## How data moves
+
+```
+Screen ──► useDashboard() ──► DashboardStore ──► studentApi() ──► adapter
+                                                                   ├─ mock (today)
+                                                                   └─ http (when the backend exists)
+```
+
+1. **Screens never fetch data or import sample data.** They read `data` from
+   `useDashboard()` and call its actions (`pay`, `book`, `reportProblem`…).
+2. **The store** (`DashboardStore.tsx`) loads everything once through
+   `studentApi().getDashboard()`, and updates its state only from what the
+   API returns. It's the one place to add caching or live updates later.
+3. **The API contract** is `src/lib/api/types.ts` (`StudentApi`, `AuthApi`).
+   Every method resolves with fresh data or rejects with an `ApiError`
+   (`code` says what went wrong; `errorMessage()` turns any error into a
+   message that is safe to show).
+4. **The mock adapter** (`src/lib/api/mock/`) behaves like a real server: it
+   validates with the same schemas, enforces the business rules, and never
+   hands out references to its internal state. Its tests double as the spec
+   for the backend.
+
+### Connecting the real backend
+
+1. Create `src/lib/api/http/` implementing `StudentApi` and `AuthApi`:
+   - send `credentials: "include"` so the session cookie goes with each request;
+   - parse **every response** with a zod schema before trusting it;
+   - map status codes to `ApiError` codes (401 → `unauthorized`,
+     403 → `forbidden`, 404 → `not_found`, 409 → `conflict`,
+     422 → `validation`, 429 → `rate_limited`, network failure → `network`).
+2. Choose it in `src/lib/api/index.ts` when `NEXT_PUBLIC_DATA_SOURCE` says so.
+3. Add the API's origin to `connect-src` in `next.config.ts`.
+
+No screen should need to change. If one does, the contract is missing something:
+change `types.ts` first, then the mock and its tests.
+
+## Previewing every state
+
+In development, a yellow **Dev preview** box in the dashboard switches the
+mock between: resident, booked but deposit unpaid, approved with no room,
+waiting for approval, and needs a new document. It never appears in production.
+
+Mock-only test inputs:
+
+| To see… | Do this |
+|---|---|
+| Wrong password / rate limiting | Log in with the password `incorrect` (6 times to hit the limit) |
+| Expired reset link | Open `/reset-password?token=expired-reset-token-0000` |
+| Valid reset link | Open `/reset-password?token=abcdefghijklmnopqrstuvwxyz` |
+| Wrong current password | Use `incorrect` as the current password in Profile |
+
+## Rules that keep it safe
+
+The browser is never the security boundary: the backend must enforce every
+rule below again. These front-end rules stop mistakes early and make attacks harder.
+
+- **Validate every input with a schema from `src/lib/validation/`.** Never
+  write one-off regexes in a component. The backend should run the same schemas.
+- **Money is integer pesewas** everywhere. Convert only at the input
+  (`cedisToPesewas`) and the display (`formatCedis`).
+- **No `dangerouslySetInnerHTML`**, no building HTML strings, no `eval`. React
+  escapes text for you; keep it that way.
+- **Redirects from the URL go through `safeInternalPath()`** (stops open
+  redirects to phishing sites).
+- **Uploads go through `checkUpload()`** with a rule from `upload.ts`. The
+  server must still check the real file contents and store uploads privately.
+- **Errors shown to users come from `errorMessage()`.** Never show raw error
+  text: it can leak internals.
+- **Auth messages never reveal whether an account exists** (same message for
+  a wrong email or password; password reset always says "if an account exists").
+- **Secrets never go in `NEXT_PUBLIC_` variables** or in the repo. Copy
+  `.env.example` to `.env.local`.
+- **Security headers** (CSP, frame blocking, HSTS…) live in `next.config.ts`.
+  If you add an outside service (fonts, analytics, a CDN), add its origin
+  to the CSP on purpose, never by loosening `default-src`.
+
+### What the backend must do (not possible in the browser)
+
+- Protect `/dashboard` and every API route with a server-side session check
+  (HTTP-only, `Secure`, `SameSite=Lax` cookie); add `proxy.ts` to redirect
+  signed-out users to `/login?next=…`.
+- Hash passwords (Argon2id or bcrypt), rate-limit login and reset requests,
+  expire reset links (30 minutes, single use) and sign out other sessions after a reset.
+- Re-check every rule the mock enforces (approval before booking, deposit
+  minimums, balance limits, bed availability in a transaction so two students
+  can't book the same bed).
+- Confirm payments from the provider's webhook, never from the browser.
+- Store uploads outside the web root, scan them, and serve them only to staff.
+
+## Before you open a pull request
+
+```bash
+npm run check   # lint + type-check + unit tests
+npm run build   # catches prerendering problems the other checks can't
+```
+
+CI runs the same checks on every pull request (`.github/workflows/ci.yml`).
+See `CONTRIBUTING.md` for branches, commits and reviews.

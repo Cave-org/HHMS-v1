@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import type { NoticeTag } from "@/lib/domain/types";
+import { formatShortDate } from "@/lib/format";
 import { useDashboard } from "./DashboardStore";
-import type { Notice } from "./data";
 import { PanelHeader } from "./PageHeader";
 import { panel, tab, tag, textLink } from "./ui";
 import { NoticesSkeleton } from "./Skeletons";
 
-type Filter = "All" | "Unread" | Notice["tag"];
+type Filter = "All" | "Unread" | NoticeTag;
 const filters: Filter[] = ["All", "Unread", "Maintenance", "Office", "Community"];
 
 /**
@@ -17,11 +18,17 @@ const filters: Filter[] = ["All", "Unread", "Maintenance", "Office", "Community"
  * "preview" is the Overview panel (expand one at a time); "full" is the Notices page.
  */
 export default function Notices({ variant = "preview" }: { variant?: "preview" | "full" }) {
-  const { ready, notices, unreadCount, markNoticeRead, markAllNoticesRead } = useDashboard();
+  const { data, unreadCount, markNoticesRead } = useDashboard();
   const full = variant === "full";
-  const [openId, setOpenId] = useState<string | null>(notices[0]?.id ?? null);
+  // undefined = nothing chosen yet, so the newest notice starts open
+  const [chosenId, setChosenId] = useState<string | null | undefined>(undefined);
   const [filter, setFilter] = useState<Filter>("All");
-  if (!ready) return <NoticesSkeleton full={full} rows={full ? 4 : 3} />;
+  if (!data) return <NoticesSkeleton full={full} rows={full ? 4 : 3} />;
+
+  const notices = data.notices;
+  const openId = chosenId === undefined ? (notices[0]?.id ?? null) : chosenId;
+  const markNoticeRead = (id: string) => markNoticesRead([id]);
+  const markAllNoticesRead = () => markNoticesRead(notices.filter((n) => n.unread).map((n) => n.id));
 
   const filtered = notices.filter((n) =>
     filter === "All" ? true : filter === "Unread" ? n.unread : n.tag === filter,
@@ -101,7 +108,7 @@ export default function Notices({ variant = "preview" }: { variant?: "preview" |
                     <span className={tag}>{n.tag}</span>
                   </span>
                   <span className="mt-2 block max-w-[65ch] text-sm leading-relaxed text-neutral-600">{n.body}</span>
-                  <span className="mt-2.5 block text-xs text-neutral-400">{n.date}</span>
+                  <span className="mt-2.5 block text-xs text-neutral-400">{formatShortDate(n.date)}</span>
                 </span>
               </button>
             </li>
@@ -117,7 +124,7 @@ export default function Notices({ variant = "preview" }: { variant?: "preview" |
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => {
-                    setOpenId(expanded ? null : n.id);
+                    setChosenId(expanded ? null : n.id);
                     if (n.unread) markNoticeRead(n.id);
                   }}
                   className={`w-full rounded-2xl p-4 text-left transition-colors ${
@@ -136,7 +143,7 @@ export default function Notices({ variant = "preview" }: { variant?: "preview" |
                       </p>
                       <p className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
                         <span className={tag}>{n.tag}</span>
-                        {n.date}
+                        {formatShortDate(n.date)}
                       </p>
                       {expanded && (
                         <p className="animate-fade mt-3 text-sm leading-relaxed text-neutral-600">{n.body}</p>

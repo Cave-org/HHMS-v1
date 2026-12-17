@@ -4,38 +4,82 @@ import Link from "next/link";
 import { ArrowRight, BedDouble, Check, Clock, Mail, Phone, Wrench } from "lucide-react";
 import Photo from "@/components/landing/Photo";
 import { unsplash } from "@/components/landing/unsplash";
+import type { HallInfo, RoomAssignment } from "@/lib/domain/types";
+import { formatDate, initials } from "@/lib/format";
 import { useDashboard } from "./DashboardStore";
-import { office, room } from "./data";
+import EmptyState from "./EmptyState";
 import { PanelHeader } from "./PageHeader";
-import { btn, panel, textLink } from "./ui";
 import { RoomDetailsSkeleton } from "./Skeletons";
+import { btn, panel, textLink } from "./ui";
 
-const facts = [
-  { label: "Block", value: `Block ${room.block}` },
-  { label: "Floor", value: room.floor },
-  { label: "Room type", value: room.type },
-  { label: "Your bed", value: room.bed },
-  { label: "Key number", value: room.keyNumber },
-  { label: "Stay", value: `${room.since} to ${room.moveOut}` },
-];
-
+/** The My room page. Shows the room, or what the student needs to do to get one. */
 export default function RoomDetails() {
-  const { ready, openReport, requests } = useDashboard();
-  const active = requests.filter((r) => r.status !== "resolved");
-  if (!ready) return <RoomDetailsSkeleton />;
+  const { data, permissions, openPay } = useDashboard();
+  if (!data) return <RoomDetailsSkeleton />;
+  const { room, booking, student, hall } = data;
+
+  if (!room) {
+    if (booking?.status === "awaiting_payment") {
+      return (
+        <EmptyState
+          icon={BedDouble}
+          title={`${booking.bedLabel} in room ${booking.roomId} is on hold for you`}
+          text={`Pay your deposit by ${formatDate(booking.holdUntil)} to confirm it. Your room details will show here once it's confirmed.`}
+          action={
+            <button type="button" onClick={openPay} className={btn.primary}>
+              Pay deposit
+            </button>
+          }
+        />
+      );
+    }
+    return (
+      <EmptyState
+        icon={BedDouble}
+        title="You don't have a room yet"
+        text={
+          student.status === "approved"
+            ? "Choose a room and bed for this semester. We'll hold it for 3 days while you pay the deposit."
+            : "You can book a room as soon as the hall office approves your account."
+        }
+        action={
+          permissions.canBook ? (
+            <Link href="/dashboard/book" className={btn.primary}>
+              Book a room
+            </Link>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  return <AssignedRoom room={room} hall={hall} openRequests={data.requests.filter((r) => r.status === "open" || r.status === "in_progress").length} />;
+}
+
+function AssignedRoom({ room, hall, openRequests }: { room: RoomAssignment; hall: HallInfo; openRequests: number }) {
+  const { openReport } = useDashboard();
+  const facts = [
+    { label: "Block", value: `Block ${room.block}` },
+    { label: "Floor", value: room.floor },
+    { label: "Room type", value: room.type },
+    { label: "Your bed", value: room.bedLabel },
+    { label: "Key number", value: room.keyNumber },
+    { label: "Stay", value: `${formatDate(room.since)} to ${formatDate(room.moveOut)}` },
+  ];
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div className="space-y-6">
-        {/* Photo and key facts */}
         <section aria-labelledby="room-facts" className={`${panel} overflow-hidden`}>
           <div className="relative m-2.5 flex aspect-[16/8] items-center justify-center overflow-hidden rounded-[18px] bg-aqua/25">
             <BedDouble size={40} className="text-ocean/40" aria-hidden="true" />
-            <Photo
-              src={unsplash(room.photo, 1400)}
-              alt={`Room ${room.id}`}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
+            {room.photo && (
+              <Photo
+                src={unsplash(room.photo, 1400)}
+                alt={`Room ${room.roomId}`}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            )}
           </div>
           <div className="p-6 pt-4">
             <h2 id="room-facts" className="sr-only">
@@ -62,12 +106,11 @@ export default function RoomDetails() {
           </div>
         </section>
 
-        {/* Facilities and rules */}
         <div className="grid gap-6 sm:grid-cols-2">
           <section aria-labelledby="facilities-title" className={`${panel} p-6`}>
-            <PanelHeader id="facilities-title" title="Hall facilities" subtitle="Shared with everyone in Block A." />
+            <PanelHeader id="facilities-title" title="Hall facilities" subtitle={`Shared with everyone in Block ${room.block}.`} />
             <ul className="mt-5 space-y-3.5">
-              {room.facilities.map((f) => (
+              {hall.facilities.map((f) => (
                 <li key={f} className="flex gap-3 text-sm text-neutral-700">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint text-emerald-700">
                     <Check size={12} aria-hidden="true" />
@@ -80,7 +123,7 @@ export default function RoomDetails() {
           <section aria-labelledby="rules-title" className={`${panel} p-6`}>
             <PanelHeader id="rules-title" title="House rules" subtitle="Keeping the hall calm for everyone." />
             <ul className="mt-5 space-y-3.5">
-              {room.rules.map((r) => (
+              {hall.rules.map((r) => (
                 <li key={r} className="flex gap-3 text-sm leading-relaxed text-neutral-700">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ocean-2" aria-hidden="true" />
                   {r}
@@ -92,28 +135,34 @@ export default function RoomDetails() {
       </div>
 
       <div className="space-y-6">
-        {/* Roommate */}
         <section aria-labelledby="roommate-title" className={`${panel} p-6`}>
-          <PanelHeader id="roommate-title" title="Roommate" />
-          <div className="mt-5 flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-aqua/50 text-sm font-semibold text-ocean-ink">
-              {room.roommate.initials}
-            </span>
-            <div className="min-w-0">
-              <p className="font-medium">{room.roommate.name}</p>
-              <p className="mt-0.5 text-sm text-neutral-500">{room.roommate.programme}</p>
-            </div>
-          </div>
+          <PanelHeader id="roommate-title" title={room.roommates.length > 1 ? "Roommates" : "Roommate"} />
+          {room.roommates.length === 0 ? (
+            <p className="mt-4 text-sm text-neutral-500">No roommate assigned yet.</p>
+          ) : (
+            <ul className="mt-5 space-y-4">
+              {room.roommates.map((m) => (
+                <li key={m.name} className="flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-aqua/50 text-sm font-semibold text-ocean-ink">
+                    {initials(m.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium">{m.name}</p>
+                    <p className="mt-0.5 text-sm text-neutral-500">{m.programme}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
-        {/* Problems in the room */}
         <section aria-labelledby="room-issues" className={`${panel} p-6`}>
           <PanelHeader
             id="room-issues"
             title="Something wrong?"
             subtitle={
-              active.length
-                ? `${active.length} request${active.length > 1 ? "s" : ""} being handled for this room.`
+              openRequests
+                ? `${openRequests} request${openRequests > 1 ? "s" : ""} being handled for this room.`
                 : "No open requests for this room."
             }
           />
@@ -128,21 +177,24 @@ export default function RoomDetails() {
           </div>
         </section>
 
-        {/* Hall office */}
         <section aria-labelledby="office-title" className="rounded-3xl bg-mint p-6">
-          <PanelHeader id="office-title" title={office.name} subtitle={`Warden: ${office.warden}`} />
+          <PanelHeader id="office-title" title={hall.office.name} subtitle={`Warden: ${hall.office.warden}`} />
           <ul className="mt-5 space-y-3.5 text-sm text-neutral-800">
             <li className="flex items-center gap-3">
               <Phone size={16} className="text-emerald-700" aria-hidden="true" />
-              {office.phone}
+              <a href={`tel:${hall.office.phone.replace(/\s/g, "")}`} className="hover:underline">
+                {hall.office.phone}
+              </a>
             </li>
             <li className="flex items-center gap-3">
               <Mail size={16} className="text-emerald-700" aria-hidden="true" />
-              {office.email}
+              <a href={`mailto:${hall.office.email}`} className="hover:underline">
+                {hall.office.email}
+              </a>
             </li>
             <li className="flex items-center gap-3">
               <Clock size={16} className="text-emerald-700" aria-hidden="true" />
-              {office.hours}
+              {hall.office.hours}
             </li>
           </ul>
           <Link href="/dashboard/notices" className={`${textLink} -ml-2.5 mt-5`}>

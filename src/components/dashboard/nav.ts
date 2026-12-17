@@ -5,7 +5,7 @@ import { BedDouble, Bell, LayoutGrid, Wallet, Wrench, type LucideIcon } from "lu
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
 
-// Each item opens its own page inside the dashboard.
+/** Main dashboard sections, shown in the sidebar and the phone tab bar. */
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Overview", short: "Home", icon: LayoutGrid },
   { href: "/dashboard/room", label: "My room", short: "Room", icon: BedDouble },
@@ -14,12 +14,28 @@ export const navItems: NavItem[] = [
   { href: "/dashboard/payments", label: "Payments", short: "Payments", icon: Wallet },
 ];
 
-/** The nav item for the page being shown. */
-export function useCurrentNav(): NavItem {
+/** Pages outside the main list. `highlight` is the section lit up while on them. */
+const otherPages: { href: string; label: string; highlight: string }[] = [
+  { href: "/dashboard/profile", label: "Profile", highlight: "/dashboard/profile" },
+  { href: "/dashboard/book", label: "Book a room", highlight: "/dashboard/room" },
+];
+
+export type CurrentPage = {
+  /** Which sidebar link is active. */
+  href: string;
+  /** Name for the breadcrumb. */
+  label: string;
+};
+
+function matches(path: string, href: string) {
+  return path === href || path.startsWith(href + "/");
+}
+
+/** The page being shown, for highlighting navigation and the breadcrumb. */
+export function useCurrentNav(): CurrentPage {
   const path = usePathname() ?? "/dashboard";
-  return (
-    navItems
-      .slice(1)
-      .find((n) => path === n.href || path.startsWith(n.href + "/")) ?? navItems[0]
-  );
+  const other = otherPages.find((p) => matches(path, p.href));
+  if (other) return { href: other.highlight, label: other.label };
+  const item = navItems.slice(1).find((n) => matches(path, n.href)) ?? navItems[0];
+  return { href: item.href, label: item.label };
 }

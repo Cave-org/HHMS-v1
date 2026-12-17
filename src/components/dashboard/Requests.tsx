@@ -2,99 +2,62 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Plus, Wrench } from "lucide-react";
+import { ArrowRight, ChevronRight, Plus, Wrench } from "lucide-react";
+import type { MaintenanceRequest } from "@/lib/domain/types";
+import { formatDate } from "@/lib/format";
 import { useDashboard } from "./DashboardStore";
-import type { MaintenanceRequest, RequestStatus } from "./data";
+import EmptyState from "./EmptyState";
 import { PanelHeader } from "./PageHeader";
-import { btn, panel, tab, textLink } from "./ui";
+import { RequestProgress, RequestStatusBadge } from "./RequestStatus";
 import { RequestsSkeleton } from "./Skeletons";
-
-const statusInfo: Record<RequestStatus, { label: string; badge: string; dot: string; step: number }> = {
-  open: { label: "Received", badge: "bg-neutral-100 text-neutral-700", dot: "bg-neutral-400", step: 1 },
-  "in-progress": { label: "In progress", badge: "bg-aqua/35 text-ocean-ink", dot: "bg-ocean", step: 2 },
-  resolved: { label: "Fixed", badge: "bg-mint text-emerald-800", dot: "bg-ok", step: 3 },
-};
-
-const steps = ["Received", "Assigned", "Fixed"];
+import { btn, panel, tab, textLink } from "./ui";
 
 type Filter = "all" | "active" | "fixed";
 
-function StatusBadge({ status }: { status: RequestStatus }) {
-  const s = statusInfo[status];
+function RequestRow({ request, full }: { request: MaintenanceRequest; full?: boolean }) {
+  const latest = request.updates[request.updates.length - 1];
   return (
-    <span className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${s.badge}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
-      {s.label}
-    </span>
-  );
-}
-
-function Progress({ r, labelled }: { r: MaintenanceRequest; labelled?: boolean }) {
-  const s = statusInfo[r.status];
-  return (
-    <ol className="grid grid-cols-3 gap-1.5" aria-label={`Progress: ${s.label}`}>
-      {steps.map((label, i) => {
-        const done = i < s.step;
-        return (
-          <li key={label}>
-            <span
-              className={`block h-1.5 rounded-full ${
-                done ? (r.status === "resolved" ? "bg-ok" : "bg-ocean") : "bg-neutral-100"
-              }`}
+    <li>
+      <Link
+        href={`/dashboard/requests/${encodeURIComponent(request.id)}`}
+        className={`group -mx-3 block rounded-2xl px-3 transition-colors hover:bg-neutral-50 ${full ? "py-5" : "py-4"}`}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">
+              {request.title}
+              {request.urgent && request.status !== "cancelled" && (
+                <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-danger">
+                  Urgent
+                </span>
+              )}
+            </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {request.id}, {request.category}, {formatDate(request.createdAt)}
+              {request.assignee && `, with ${request.assignee}`}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <RequestStatusBadge status={request.status} />
+            <ChevronRight
+              size={16}
+              className="text-neutral-300 transition-colors group-hover:text-neutral-500"
               aria-hidden="true"
             />
-            {labelled ? (
-              <span className={`mt-2 block text-xs ${done ? "font-medium text-neutral-800" : "text-neutral-400"}`}>
-                {label}
-              </span>
-            ) : (
-              <span className="sr-only">
-                {label}: {done ? "done" : "not yet"}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function RequestRow({ r, full }: { r: MaintenanceRequest; full?: boolean }) {
-  return (
-    <li className={full ? "py-6 first:pt-2 last:pb-0" : "py-5 first:pt-1 last:pb-0"}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">
-            {r.title}
-            {r.urgent && (
-              <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-danger">
-                Urgent
-              </span>
-            )}
-          </p>
-          <p className="mt-1 text-xs text-neutral-500">
-            {r.id}, {r.category}, {r.date}
-            {r.assignee && `, with ${r.assignee}`}
-          </p>
+          </div>
         </div>
-        <StatusBadge status={r.status} />
-      </div>
 
-      {full && (r.details || r.updated) && (
-        <div className="mt-4 space-y-1.5 text-sm">
-          {r.details && <p className="text-neutral-600">{r.details}</p>}
-          {r.updated && (
-            <p className="text-neutral-500">
-              <span className="font-medium text-neutral-800">Latest: </span>
-              {r.updated}
-            </p>
-          )}
+        {full && latest && (
+          <p className="mt-3 text-sm text-neutral-500">
+            <span className="font-medium text-neutral-800">Latest: </span>
+            {latest.text}
+          </p>
+        )}
+
+        <div className="mt-4">
+          <RequestProgress request={request} labelled={full} />
         </div>
-      )}
-
-      <div className="mt-4">
-        <Progress r={r} labelled={full} />
-      </div>
+      </Link>
     </li>
   );
 }
@@ -104,12 +67,31 @@ function RequestRow({ r, full }: { r: MaintenanceRequest; full?: boolean }) {
  * "preview" shows the latest few on the Overview page; "full" is the Requests page.
  */
 export default function Requests({ variant = "preview" }: { variant?: "preview" | "full" }) {
-  const { ready, requests, openReport } = useDashboard();
+  const { data, permissions, openReport } = useDashboard();
   const [filter, setFilter] = useState<Filter>("all");
   const full = variant === "full";
-  if (!ready) return <RequestsSkeleton full={full} rows={full ? 4 : 3} />;
 
-  const active = requests.filter((r) => r.status !== "resolved");
+  if (!data) return <RequestsSkeleton full={full} rows={full ? 4 : 3} />;
+
+  if (full && !permissions.canReport && data.requests.length === 0) {
+    return (
+      <EmptyState
+        icon={Wrench}
+        title="Nothing to report yet"
+        text="Once you've moved into your room, you can report problems here and follow them until they're fixed."
+        action={
+          permissions.canBook ? (
+            <Link href="/dashboard/book" className={btn.primary}>
+              Book a room
+            </Link>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  const requests = data.requests;
+  const active = requests.filter((r) => r.status === "open" || r.status === "in_progress");
   const fixed = requests.filter((r) => r.status === "resolved");
   const filtered = filter === "active" ? active : filter === "fixed" ? fixed : requests;
   const shown = full ? filtered : requests.slice(0, 3);
@@ -128,10 +110,12 @@ export default function Requests({ variant = "preview" }: { variant?: "preview" 
         subtitle={active.length === 0 ? "Nothing waiting to be fixed." : `${active.length} still being handled`}
         action={
           full ? (
-            <button type="button" onClick={openReport} className={btn.primary}>
-              <Plus aria-hidden="true" />
-              New request
-            </button>
+            permissions.canReport && (
+              <button type="button" onClick={openReport} className={btn.primary}>
+                <Plus aria-hidden="true" />
+                New request
+              </button>
+            )
           ) : (
             <Link href="/dashboard/requests" className={`${textLink} -mr-2`}>
               View all
@@ -159,17 +143,16 @@ export default function Requests({ variant = "preview" }: { variant?: "preview" 
       )}
 
       {shown.length === 0 ? (
-        <div className="mt-6 rounded-2xl bg-neutral-50 px-6 py-12 text-center">
-          <Wrench size={18} className="mx-auto text-neutral-400" aria-hidden="true" />
-          <p className="mt-3 text-sm font-medium">
-            {requests.length === 0 ? "No requests yet" : "Nothing here"}
-          </p>
-          <p className="mt-1 text-sm text-neutral-500">If something breaks, report it and we&apos;ll track it here.</p>
-        </div>
+        <EmptyState
+          plain
+          icon={Wrench}
+          title={requests.length === 0 ? "No requests yet" : "Nothing here"}
+          text="If something in your room breaks, report it and we'll track it here."
+        />
       ) : (
-        <ul className={`divide-y divide-neutral-100 ${full ? "mt-4" : "mt-5"}`}>
+        <ul className={`divide-y divide-neutral-100 ${full ? "mt-3" : "mt-3"}`}>
           {shown.map((r) => (
-            <RequestRow key={r.id} r={r} full={full} />
+            <RequestRow key={r.id} request={r} full={full} />
           ))}
         </ul>
       )}

@@ -1,5 +1,16 @@
 "use client";
 
+/**
+ * Dashboard state: the single source of truth for every dashboard screen.
+ *
+ * - Loads everything once through `studentApi().getDashboard()`.
+ * - Every change goes through the API first; local state is only updated
+ *   from what the API returns (or rolled back if an optimistic update fails).
+ * - Screens read `data` (null while loading or after an error) and call the
+ *   actions below. They never call the API directly, so this is the one place
+ *   to add caching, retries or real-time updates later.
+ */
+
 import {
   createContext,
   useCallback,
@@ -10,72 +21,126 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { CheckCircle2, X } from "lucide-react";
-import {
-  billing,
-  initialNotices,
-  initialPayments,
-  initialRequests,
-  room,
-  student,
-  cedis,
-  type MaintenanceRequest,
-  type Notice,
-  type Payment,
-} from "./data";
+import { errorMessage, studentApi } from "@/lib/api";
+import type {
+  DashboardSnapshot,
+  MaintenanceRequest,
+  Payment,
+  RoomListing,
+  Student,
+} from "@/lib/domain/types";
+import { downloadTextFile, receiptFilename, receiptText } from "@/lib/receipt";
+import type {
+  BookingInput,
+  ChangePasswordInput,
+  ContactDetailsInput,
+  EmergencyContactInput,
+  PaymentInput,
+  ReportRequestInput,
+} from "@/lib/validation/schemas";
+import Toast, { type ToastMessage, type ToastTone } from "@/components/ui/Toast";
 import PayDialog from "./PayDialog";
 import ReportDialog from "./ReportDialog";
 
-type Toast = { id: number; message: string };
+type LoadStatus = "loading" | "error" | "ready";
+
+/** What the current student is allowed to do right now. */
+export type Permissions = {
+  canBook: boolean;
+  canPay: boolean;
+  canReport: boolean;
+};
 
 type Store = {
-  /** False while the student's data is loading. Panels show skeletons until then. */
-  ready: boolean;
-  payments: Payment[];
+  status: LoadStatus;
+  /** Null until loaded. Screens show their skeleton while it's null. */
+  data: DashboardSnapshot | null;
+  loadError: string | null;
+  reload: () => void;
+
+  /* Derived values (all money in pesewas) */
   paid: number;
   balance: number;
-  requests: MaintenanceRequest[];
-  notices: Notice[];
   unreadCount: number;
-  addPayment: (p: Payment) => void;
-  addRequest: (r: MaintenanceRequest) => void;
-  markNoticeRead: (id: string) => void;
-  markAllNoticesRead: () => void;
+  permissions: Permissions;
+
+  /* Actions: they throw on failure so forms can show the message in place. */
+  listRooms: () => Promise<RoomListing[]>;
+  pay: (input: PaymentInput) => Promise<Payment>;
+  book: (input: BookingInput) => Promise<void>;
+  cancelBooking: () => Promise<void>;
+  reportProblem: (input: ReportRequestInput, photo: File | null) => Promise<MaintenanceRequest>;
+  cancelRequest: (id: string) => Promise<void>;
+  confirmFixed: (id: string, fixed: boolean) => Promise<void>;
+  saveContactDetails: (input: ContactDetailsInput) => Promise<void>;
+  saveEmergencyContact: (input: EmergencyContactInput) => Promise<void>;
+  saveNotifications: (input: Student["notifications"]) => Promise<void>;
+  uploadStudentId: (file: File) => Promise<void>;
+  changePassword: (input: ChangePasswordInput) => Promise<void>;
+
+  /* Fire-and-forget actions: they report failures with a toast. */
+  markNoticesRead: (ids: string[]) => void;
+
+  /* UI helpers */
   openPay: () => void;
   openReport: () => void;
-  notify: (message: string) => void;
-  downloadReceipt: (p: Payment) => void;
+  notify: (message: string, tone?: ToastTone) => void;
+  downloadReceipt: (payment: Payment) => void;
 };
 
 const DashboardContext = createContext<Store | null>(null);
 
-export function useDashboard() {
+export function useDashboard(): Store {
   const ctx = useContext(DashboardContext);
-  if (!ctx) throw new Error("useDashboard must be used inside DashboardProvider");
+  if (!ctx) throw new Error("useDashboard must be used inside <DashboardProvider>.");
   return ctx;
 }
 
 export function DashboardProvider({ children }: { children: ReactNode }) {
-  const [payments, setPayments] = useState<Payment[]>(initialPayments);
-  const [paid, setPaid] = useState(billing.paid);
-  const [requests, setRequests] = useState<MaintenanceRequest[]>(initialRequests);
-  const [notices, setNotices] = useState<Notice[]>(initialNotices);
+  const [status, setStatus] = useState<LoadStatus>("loading");
+  const [data, setData] = useState<DashboardSnapshot | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const [toast, setToast] = useState<Toast | null>(null);
-  const [ready, setReady] = useState(false);
-
-  // TODO: replace with the real API call. The short delay stands in for the network.
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 900);
-    return () => clearTimeout(t);
-  }, []);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ignore responses from a load that a newer load (or unmount) has replaced.
+  const loadId = useRef(0);
 
-  const notify = useCallback((message: string) => {
+  const load = useCallback(() => {
+    const id = ++loadId.current;
+    studentApi()
+      .getDashboard()
+      .then((snapshot) => {
+        if (id !== loadId.current) return;
+        setData(snapshot);
+        setStatus("ready");
+      })
+      .catch((err: unknown) => {
+        if (id !== loadId.current) return;
+        setLoadError(errorMessage(err));
+        setStatus("error");
+      });
+  }, []);
+
+  useEffect(() => {
+    load();
+    return () => {
+      loadId.current += 1;
+    };
+  }, [load]);
+
+  const reload = useCallback(() => {
+    setStatus("loading");
+    setLoadError(null);
+    setData(null);
+    load();
+  }, [load]);
+
+  const notify = useCallback((message: string, tone: ToastTone = "success") => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast({ id: Date.now(), message });
-    toastTimer.current = setTimeout(() => setToast(null), 4500);
+    setToast({ id: Date.now(), message, tone });
+    toastTimer.current = setTimeout(() => setToast(null), tone === "error" ? 7000 : 4500);
   }, []);
 
   useEffect(
@@ -85,89 +150,99 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const downloadReceipt = useCallback(
-    (p: Payment) => {
-      const lines = [
-        "HARMONY HOSTEL",
-        "Payment receipt",
-        "",
-        `Receipt number:  ${p.id}`,
-        `Date:            ${p.date}`,
-        `Student:         ${student.fullName} (${student.studentId})`,
-        `Room:            ${room.id}, Block ${room.block}`,
-        `Paid with:       ${p.method}`,
-        `Amount:          ${cedis(p.amount)}`,
-        `Status:          ${p.status}`,
-        "",
-        "Thank you. Keep this receipt for your records.",
-      ];
-      const blob = new Blob([lines.join("\n")], { type: "text/plain" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Harmony-receipt-${p.id}.txt`;
-      a.click();
-      URL.revokeObjectURL(url);
-      notify(`Receipt ${p.id} downloaded`);
-    },
-    [notify],
+  /** Apply a change to loaded data. No-op while nothing is loaded. */
+  const update = useCallback((fn: (d: DashboardSnapshot) => DashboardSnapshot) => {
+    setData((d) => (d ? fn(d) : d));
+  }, []);
+
+  const replaceRequest = useCallback(
+    (r: MaintenanceRequest) =>
+      update((d) => ({ ...d, requests: d.requests.map((x) => (x.id === r.id ? r : x)) })),
+    [update],
   );
 
-  const value = useMemo<Store>(
-    () => ({
-      ready,
-      payments,
+  const setStudent = useCallback((student: Student) => update((d) => ({ ...d, student })), [update]);
+
+  const value = useMemo<Store>(() => {
+    const paid =
+      data && data.billing
+        ? data.payments
+            .filter((p) => p.term === data.billing!.period && p.status === "Successful")
+            .reduce((sum, p) => sum + p.amount, 0)
+        : 0;
+    const balance = data?.billing ? Math.max(0, data.billing.total - paid) : 0;
+    const approved = data?.student.status === "approved";
+
+    return {
+      status,
+      data,
+      loadError,
+      reload,
       paid,
-      balance: Math.max(0, billing.total - paid),
-      requests,
-      notices,
-      unreadCount: notices.filter((n) => n.unread).length,
-      addPayment: (p) => {
-        setPayments((list) => [p, ...list]);
-        setPaid((v) => v + p.amount);
+      balance,
+      unreadCount: data ? data.notices.filter((n) => n.unread).length : 0,
+      permissions: {
+        canBook: approved && !data?.booking,
+        canPay: approved && Boolean(data?.billing) && balance > 0,
+        canReport: approved && Boolean(data?.room),
       },
-      addRequest: (r) => setRequests((list) => [r, ...list]),
-      markNoticeRead: (id) =>
-        setNotices((list) => list.map((n) => (n.id === id ? { ...n, unread: false } : n))),
-      markAllNoticesRead: () => setNotices((list) => list.map((n) => ({ ...n, unread: false }))),
+
+      listRooms: () => studentApi().listRooms(),
+      pay: async (input) => {
+        const snapshot = await studentApi().makePayment(input);
+        setData(snapshot);
+        return snapshot.payments[0];
+      },
+      book: async (input) => {
+        setData(await studentApi().createBooking(input));
+      },
+      cancelBooking: async () => {
+        setData(await studentApi().cancelBooking());
+      },
+      reportProblem: async (input, photo) => {
+        const request = await studentApi().createRequest(input, photo);
+        update((d) => ({ ...d, requests: [request, ...d.requests] }));
+        return request;
+      },
+      cancelRequest: async (id) => replaceRequest(await studentApi().cancelRequest(id)),
+      confirmFixed: async (id, fixed) => replaceRequest(await studentApi().confirmRequestFixed(id, fixed)),
+      saveContactDetails: async (input) => setStudent(await studentApi().updateContactDetails(input)),
+      saveEmergencyContact: async (input) => setStudent(await studentApi().updateEmergencyContact(input)),
+      saveNotifications: async (input) => setStudent(await studentApi().updateNotificationPreferences(input)),
+      uploadStudentId: async (file) => setStudent(await studentApi().uploadStudentId(file)),
+      changePassword: (input) => studentApi().changePassword(input),
+
+      markNoticesRead: (ids) => {
+        if (!data || ids.length === 0) return;
+        const before = data.notices;
+        const set = new Set(ids);
+        // Optimistic: mark read now, roll back if the server refuses.
+        update((d) => ({ ...d, notices: d.notices.map((n) => (set.has(n.id) ? { ...n, unread: false } : n)) }));
+        studentApi()
+          .markNoticesRead(ids)
+          .catch((err: unknown) => {
+            update((d) => ({ ...d, notices: before }));
+            notify(errorMessage(err), "error");
+          });
+      },
+
       openPay: () => setPayOpen(true),
       openReport: () => setReportOpen(true),
       notify,
-      downloadReceipt,
-    }),
-    [ready, payments, paid, requests, notices, notify, downloadReceipt],
-  );
+      downloadReceipt: (payment) => {
+        if (!data) return;
+        downloadTextFile(receiptFilename(payment), receiptText(payment, data.student, data.room));
+        notify(`Receipt ${payment.id} downloaded`);
+      },
+    };
+  }, [status, data, loadError, reload, update, replaceRequest, setStudent, notify]);
 
   return (
     <DashboardContext.Provider value={value}>
       {children}
       <PayDialog open={payOpen} onClose={() => setPayOpen(false)} />
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} />
-
-      {/* Toast */}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 lg:bottom-6 lg:justify-end lg:px-6"
-      >
-        {toast && (
-          <div
-            key={toast.id}
-            role="status"
-            className="animate-rise pointer-events-auto flex items-center gap-3 rounded-2xl bg-white py-3 pl-4 pr-2 font-geist text-sm font-medium text-neutral-950 shadow-[0_0_0_1px_rgb(23_23_23/0.06),0_12px_32px_-12px_rgb(0_0_0/0.2)]"
-          >
-            <CheckCircle2 size={16} className="text-ok" aria-hidden="true" />
-            {toast.message}
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              aria-label="Dismiss"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )}
-      </div>
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </DashboardContext.Provider>
   );
 }
