@@ -10,7 +10,7 @@ import { btn, input, option } from "./ui";
 
 type Stage = "form" | "confirm" | "done";
 
-// Logos live in public/images/payments. Until a file is there, a coloured tile shows instead.
+// Logos live in public/images/payments. If one fails to load, a coloured tile shows instead.
 const methods: { value: PaymentMethod; label: string; tint: string; logo?: string }[] = [
   { value: "MTN MoMo", label: "MTN MoMo", tint: "bg-[#ffcc00] text-neutral-950", logo: "/images/payments/mtn.png" },
   { value: "Telecel Cash", label: "Telecel Cash", tint: "bg-[#e60000] text-white", logo: "/images/payments/telecel.png" },
@@ -22,13 +22,13 @@ function MethodLogo({ m }: { m: (typeof methods)[number] }) {
   const [failed, setFailed] = useState(false);
   if (m.logo && !failed) {
     return (
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-neutral-200">
+      <span className="flex h-8 w-8 shrink-0 overflow-hidden rounded-lg">
         <Image
           src={m.logo}
           alt=""
-          width={32}
-          height={32}
-          className="h-full w-full object-contain"
+          width={64}
+          height={64}
+          className="h-full w-full object-cover"
           onError={() => setFailed(true)}
         />
       </span>
