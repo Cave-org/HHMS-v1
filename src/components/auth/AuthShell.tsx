@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import Logo from "@/components/landing/Logo";
 import BackHomeLink from "@/components/nav/BackHomeLink";
-import loginPhoto from "../../../public/images/login-graduates.jpg";
+import loginPhoto from "../../../public/images/login-student.jpg";
 
 /** Shared layout for log in, forgot password and reset password. */
 export default function AuthShell({
@@ -43,11 +43,11 @@ export default function AuthShell({
           <Image
             src={loginPhoto}
             placeholder="blur"
-            alt="Two smiling graduates in black gowns and caps on campus"
+            alt="Smiling student with a backpack and headphones outside a campus building"
             fill
             priority
             sizes="50vw"
-            className="object-cover object-[50%_20%]"
+            className="object-cover object-[50%_25%]"
           />
           <div className="absolute bottom-6 left-6 right-6 max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur">
             {/* Placeholder quote: replace with a real resident's words */}

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import Logo from "@/components/landing/Logo";
-import campusPhoto from "../../../public/images/hero-campus.jpg";
+import signupPhoto from "../../../public/images/signup-graduates.jpg";
 import BackHomeLink from "@/components/nav/BackHomeLink";
 import SignupFlow from "./SignupFlow";
 import { SignupSkeleton } from "@/components/ui/Skeleton";
@@ -36,13 +36,13 @@ export default function SignupPage() {
       <div className="hidden p-4 lg:block">
         <div className="sticky top-4 h-[calc(100vh-2rem)] overflow-hidden rounded-[28px] bg-ice">
           <Image
-            src={campusPhoto}
+            src={signupPhoto}
             placeholder="blur"
-            alt="Students laughing together as they walk across campus"
+            alt="Two smiling graduates in black gowns and caps on campus"
             fill
             priority
             sizes="50vw"
-            className="object-cover object-[50%_30%]"
+            className="object-cover object-[50%_20%]"
           />
           <div className="absolute bottom-6 left-6 right-6 max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sky text-brand">
