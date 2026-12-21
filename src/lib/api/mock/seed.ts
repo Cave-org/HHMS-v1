@@ -67,7 +67,11 @@ export function seedRooms(): DbRoom[] {
     { id: "A-210", block: "A", floor: "Second floor", type: "2-in-a-room", amenities: ["Ensuite", "Wi-Fi"], pricePerSemester: 380_000, photo: "photo-1648668425549-84b695d2ec2a", photoAlt: "Bright two-bed room with a desk", beds: beds("A-210", 2) },
     { id: "B-112", block: "B", floor: "First floor", type: "Single", amenities: ["With balcony"], pricePerSemester: 680_000, photo: "photo-1629140727571-9b5c6f6267b4", photoAlt: "Calm single room with a low bed and long curtains", beds: beds("B-112", 1) },
     { id: "C-305", block: "C", floor: "Third floor", type: "4-in-a-room", amenities: ["Wi-Fi"], pricePerSemester: 290_000, photo: "photo-1600054648630-e10e710825f6", photoAlt: "Warm room with a terracotta wall and framed art", beds: beds("C-305", 4) },
-    { id: "D-118", block: "D", floor: "First floor", type: "Single", amenities: ["Air-conditioned", "Ensuite"], pricePerSemester: 750_000, beds: beds("D-118", 1) },
+    { id: "D-118", block: "D", floor: "First floor", type: "Single", amenities: ["Air-conditioned", "Ensuite"], pricePerSemester: 750_000, photo: "photo-1588046130717-0eb0c9a3ba15", photoAlt: "Airy white bedroom with crisp linen and side lamps", beds: beds("D-118", 1) },
+    { id: "A-110", block: "A", floor: "First floor", type: "Single", amenities: ["Ensuite", "Air-conditioned"], pricePerSemester: 740_000, photo: "photo-1646161249396-941393453032", photoAlt: "Bedroom corner with a padded headboard and wooden nightstand", beds: beds("A-110", 1) },
+    { id: "B-207", block: "B", floor: "Second floor", type: "4-in-a-room", amenities: ["With balcony", "Wi-Fi"], pricePerSemester: 310_000, photo: "photo-1710224002849-a76ea1068b0d", photoAlt: "Spacious room with a large window and striped rug", beds: beds("B-207", 4) },
+    { id: "C-121", block: "C", floor: "First floor", type: "2-in-a-room", amenities: ["With balcony"], pricePerSemester: 460_000, photo: "photo-1600494448655-ae58f58bb945", photoAlt: "Soft pastel bedroom with a round mirror and shelves", beds: beds("C-121", 2) },
+    { id: "D-302", block: "D", floor: "Third floor", type: "Single", amenities: ["Ensuite", "With balcony"], pricePerSemester: 710_000, photo: "photo-1613252067198-cc29a8368d09", photoAlt: "Light room with pink bedding and a rattan pendant", beds: beds("D-302", 1) },
   ];
 }
 

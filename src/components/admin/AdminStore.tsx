@@ -20,7 +20,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { adminApi, errorMessage } from "@/lib/api";
+import { ApiError, adminApi, errorMessage, type ApiErrorCode } from "@/lib/api";
 import type { AdminSnapshot } from "@/lib/domain/admin";
 import type {
   AssignRequestInput,
@@ -63,6 +63,8 @@ type Store = {
   status: LoadStatus;
   data: AdminSnapshot | null;
   loadError: string | null;
+  /** Why loading failed, e.g. "forbidden" when a student opens /admin. */
+  loadErrorCode: ApiErrorCode | null;
   reload: () => void;
   clearSession: () => void;
   counts: AdminCounts;
@@ -128,6 +130,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [data, setData] = useState<AdminSnapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorCode, setLoadErrorCode] = useState<ApiErrorCode | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadId = useRef(0);
@@ -146,7 +149,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       })
       .catch((err: unknown) => {
         if (id !== loadId.current) return;
+        // Session ended: keep showing the loading state while we go to the log-in page.
+        if (err instanceof ApiError && err.code === "unauthorized") return;
         setLoadError(errorMessage(err));
+        setLoadErrorCode(err instanceof ApiError ? err.code : null);
         setStatus("error");
       });
   }, []);
@@ -161,6 +167,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(() => {
     setStatus("loading");
     setLoadError(null);
+    setLoadErrorCode(null);
     setData(null);
     load();
   }, [load]);
@@ -199,6 +206,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       status,
       data,
       loadError,
+      loadErrorCode,
       reload,
       clearSession,
       counts: countsFor(data, today),
@@ -245,7 +253,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       },
       notify,
     };
-  }, [status, data, loadError, reload, clearSession, notify, today]);
+  }, [status, data, loadError, loadErrorCode, reload, clearSession, notify, today]);
 
   return (
     <AdminContext.Provider value={value}>

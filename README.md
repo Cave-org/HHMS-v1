@@ -82,6 +82,8 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 **New to the code?** Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for where things live, how data moves and the security rules.
 
+**Building the backend?** [`docs/API.md`](docs/API.md) lists every endpoint the front end needs, with inputs, outputs, errors and the rules to enforce.
+
 ---
 
 ## Contributing

@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../types";
-import { MOCK_EXPIRED_RESET_TOKEN, MOCK_WRONG_PASSWORD, createMockApis } from "./mock-api";
+import { MOCK_DECLINED_PHONE, MOCK_EXPIRED_RESET_TOKEN, MOCK_WRONG_PASSWORD, createMockApis } from "./mock-api";
+import type { StudentApi } from "../types";
+import type { PaymentInput } from "@/lib/validation/schemas";
+
+/** Start a payment and keep checking until the mock provider settles it. */
+async function payAndSettle(student: StudentApi, input: PaymentInput) {
+  const started = await student.startPayment(input);
+  for (let i = 0; i < 5; i++) {
+    const result = await student.checkPayment(started.id);
+    if (result.payment.status !== "Pending") return result;
+  }
+  throw new Error("payment never settled");
+}
 import type { Scenario } from "./seed";
 
 const fixedNow = () => new Date("2026-12-17T12:00:00Z");
@@ -40,14 +52,14 @@ describe("booking flow", () => {
     const after = await student.listRooms();
     expect(after.find((r) => r.id === room.id)!.beds.find((b) => b.id === bed.id)!.available).toBe(false);
 
-    const paid = await student.makePayment({ amount: booked.booking!.deposit, method: "Card" });
+    const { dashboard: paid } = await payAndSettle(student, { amount: booked.booking!.deposit, method: "Card" });
     expect(paid.booking?.status).toBe("confirmed");
     expect(paid.room?.roomId).toBe(room.id);
   });
 
   it("refuses a payment below the deposit while awaiting payment", async () => {
     const { student } = make("awaiting_payment");
-    await expectApiError(student.makePayment({ amount: 10_000, method: "Card" }), "validation");
+    await expectApiError(student.startPayment({ amount: 10_000, method: "Card" }), "validation");
   });
 
   it("refuses a taken bed and a second booking", async () => {
@@ -74,10 +86,34 @@ describe("booking flow", () => {
 describe("payments", () => {
   it("never accepts more than the balance", async () => {
     const { student } = make();
-    await expectApiError(student.makePayment({ amount: 180_001, method: "Card" }), "validation");
-    const snap = await student.makePayment({ amount: 180_000, method: "Card" });
-    expect(snap.payments[0].amount).toBe(180_000);
-    await expectApiError(student.makePayment({ amount: 10_000, method: "Card" }), "conflict");
+    await expectApiError(student.startPayment({ amount: 180_001, method: "Card" }), "validation");
+    const { dashboard } = await payAndSettle(student, { amount: 180_000, method: "Card" });
+    expect(dashboard.payments[0].amount).toBe(180_000);
+    await expectApiError(student.startPayment({ amount: 10_000, method: "Card" }), "conflict");
+  });
+
+  it("counts nothing as paid until the provider confirms it", async () => {
+    const { student } = make("awaiting_payment");
+    const started = await student.startPayment({ amount: 100_000, method: "MTN MoMo", phone: "0240000000" });
+    expect(started.status).toBe("Pending");
+    const first = await student.checkPayment(started.id);
+    expect(first.payment.status).toBe("Pending");
+    expect(first.dashboard.booking?.status).toBe("awaiting_payment");
+    // Only one payment at a time
+    await expectApiError(student.startPayment({ amount: 100_000, method: "Card" }), "conflict");
+    const second = await student.checkPayment(started.id);
+    expect(second.payment.status).toBe("Successful");
+    expect(second.dashboard.booking?.status).toBe("confirmed");
+  });
+
+  it("reports a declined payment and lets the student try again", async () => {
+    const { student } = make("awaiting_payment");
+    const { payment, dashboard } = await payAndSettle(student, { amount: 100_000, method: "MTN MoMo", phone: MOCK_DECLINED_PHONE });
+    expect(payment.status).toBe("Failed");
+    expect(payment.failureReason).toBeTruthy();
+    expect(dashboard.booking?.status).toBe("awaiting_payment");
+    const retry = await payAndSettle(student, { amount: 100_000, method: "Card" });
+    expect(retry.payment.status).toBe("Successful");
   });
 });
 

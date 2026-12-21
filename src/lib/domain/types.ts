@@ -146,6 +146,8 @@ export type Payment = {
   status: PaymentStatus;
   /** Semester the payment counts towards, e.g. "Second semester 2026/27". */
   term: string;
+  /** Why a Failed payment didn't go through, safe to show the student. */
+  failureReason?: string;
 };
 
 export type FeeLine = { label: string; amount: number };

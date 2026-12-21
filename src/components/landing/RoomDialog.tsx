@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { X, Star, Check, BedSingle } from "lucide-react";
+import { X, Check, BedSingle } from "lucide-react";
 import Photo from "./Photo";
 import { unsplash } from "./unsplash";
-import { cedis, type Room } from "./rooms-data";
+import { cedis, freeBedsText, type Room } from "./rooms-data";
 
 // Stop the page behind the dialog from scrolling, without the layout jumping
 // when the scrollbar disappears.
@@ -125,9 +125,8 @@ export default function RoomDialog({
               </button>
             </div>
 
-            <p className="mt-3 flex items-center gap-1.5 text-sm text-ink">
-              <Star size={14} className="fill-ink" aria-hidden="true" />
-              {shown.rating} resident rating
+            <p className={`mt-3 text-sm ${shown.freeBeds === 0 ? "text-muted" : "font-medium text-brand"}`}>
+              {freeBedsText(shown)}
             </p>
 
             <dl className="mt-7 grid grid-cols-2 gap-4 border-y border-line py-6">
@@ -157,13 +156,19 @@ export default function RoomDialog({
             </ul>
 
             <div className="mt-auto pt-8">
-              <Link
-                href={`/login?room=${encodeURIComponent(shown.id)}`}
-                onClick={close}
-                className="block rounded-full bg-brand py-3.5 text-center text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep"
-              >
-                Reserve this room
-              </Link>
+              {shown.freeBeds === 0 ? (
+                <p className="rounded-full bg-mist py-3.5 text-center text-sm font-medium text-muted">
+                  Every bed in this room is taken
+                </p>
+              ) : (
+                <Link
+                  href={`/login?room=${encodeURIComponent(shown.id)}`}
+                  onClick={close}
+                  className="block rounded-full bg-brand py-3.5 text-center text-sm font-medium text-white shadow-[0_1px_2px_rgb(54_116_181/0.25)] transition-colors hover:bg-brand-deep"
+                >
+                  Reserve this room
+                </Link>
+              )}
               <p className="mt-3 text-center text-xs text-muted">
                 Hold your bed with a first payment. Pay the rest in parts.
               </p>

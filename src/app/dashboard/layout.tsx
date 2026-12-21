@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SessionExpiryRedirect from "@/components/nav/SessionExpiryRedirect";
 import DashboardGate from "@/components/dashboard/DashboardGate";
 import { DashboardProvider } from "@/components/dashboard/DashboardStore";
 import DevScenarioSwitcher from "@/components/dashboard/DevScenarioSwitcher";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <DashboardProvider>
+      <SessionExpiryRedirect />
       <div className="min-h-screen bg-neutral-50 font-geist text-neutral-950 antialiased">
         <Sidebar />
         <div className="lg:pl-64">

@@ -1,6 +1,7 @@
 import type {
   DashboardSnapshot,
   MaintenanceRequest,
+  Payment,
   RoomListing,
   Student,
 } from "@/lib/domain/types";
@@ -18,6 +19,7 @@ import type {
   ContactDetailsInput,
   EmergencyContactInput,
   ForgotPasswordInput,
+  RegisterInput,
   LoginInput,
   PaymentInput,
   ReportRequestInput,
@@ -72,6 +74,12 @@ export function errorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+/** Things anyone can see without signing in (the landing page). */
+export interface PublicApi {
+  /** Rooms open for booking, with which beds are free. No names or bookings. */
+  listRooms(): Promise<RoomListing[]>;
+}
+
 export interface StudentApi {
   /** Everything the dashboard needs, in one call. */
   getDashboard(): Promise<DashboardSnapshot>;
@@ -82,7 +90,16 @@ export interface StudentApi {
   cancelBooking(): Promise<DashboardSnapshot>;
 
   /* Payments: amounts in pesewas */
-  makePayment(input: PaymentInput): Promise<DashboardSnapshot>;
+  /**
+   * Asks the provider to charge the student (Mobile Money prompt or card page).
+   * Resolves with the payment as "Pending". Nothing counts as paid until
+   * `checkPayment` says "Successful", which the server only does once the
+   * provider has confirmed it (webhook), never because the browser said so.
+   * Rejects with `conflict` while another payment is still pending.
+   */
+  startPayment(input: PaymentInput): Promise<Payment>;
+  /** The payment's latest status, with the dashboard as it now stands. */
+  checkPayment(paymentId: string): Promise<{ payment: Payment; dashboard: DashboardSnapshot }>;
 
   /* Maintenance */
   createRequest(input: ReportRequestInput, photo: File | null): Promise<MaintenanceRequest>;
@@ -139,9 +156,22 @@ export interface AdminApi {
 /** Who signed in. Decides where they land; the server enforces access. */
 export type Role = "student" | "staff";
 
+/** The signed-in person, as the server sees them. */
+export type Session = { role: Role; name: string };
+
 export interface AuthApi {
+  /**
+   * Sends a new student's application for the hall office to review.
+   * Resolves with a reference to show the student. Resolves the same way even
+   * if the email is already registered (no account enumeration): the server
+   * should email that person instead.
+   */
+  register(input: RegisterInput, document: File): Promise<{ reference: string }>;
+
   /** Rejects with `unauthorized` for a wrong email OR password (never say which). */
   login(input: LoginInput): Promise<{ role: Role }>;
+  /** Who is signed in right now, or null if nobody is (or the session expired). */
+  getSession(): Promise<Session | null>;
   /** Always resolves, whether or not the email has an account (no account enumeration). */
   requestPasswordReset(input: ForgotPasswordInput): Promise<void>;
   resetPassword(input: ResetPasswordInput): Promise<void>;

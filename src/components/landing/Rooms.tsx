@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { BedSingle, BedDouble, Sofa, Snowflake, Heart, Star } from "lucide-react";
-import { rooms, cedis, type Room } from "./rooms-data";
-import { useRoomSearch, emptySearch } from "./RoomSearch";
+import { BedSingle, BedDouble, Sofa, Snowflake, Heart, RotateCw } from "lucide-react";
+import { RoomGridSkeleton } from "@/components/ui/Skeleton";
+import { cedis, freeBedsText, type Room } from "./rooms-data";
+import { useRoomSearch, emptySearch, matchSearch } from "./RoomSearch";
 import Photo from "./Photo";
 import { unsplash } from "./unsplash";
 import RoomDialog from "./RoomDialog";
@@ -73,10 +74,8 @@ function RoomCard({ room, onOpen }: { room: Room; onOpen: () => void }) {
               <span className="text-muted"> a semester</span>
             </p>
           </div>
-          <span className="flex shrink-0 items-center gap-1 text-sm text-ink">
-            <Star size={13} className="fill-ink" aria-hidden="true" />
-            <span className="sr-only">Rated</span>
-            {room.rating}
+          <span className={`shrink-0 text-xs ${room.freeBeds === 0 ? "text-muted" : "font-medium text-brand"}`}>
+            {freeBedsText(room)}
           </span>
         </div>
       </button>
@@ -102,18 +101,13 @@ export default function Rooms() {
   const [chip, setChip] = useState<Chip>("All rooms");
   // The last room opened, with a key that changes on every open request
   const [open, setOpen] = useState<{ room: Room; key: number } | null>(null);
-  const { search, setSearch } = useRoomSearch();
+  const { search, setSearch, rooms, roomsFailed, retryRooms } = useRoomSearch();
 
   const searching =
     search.block !== "Any" || search.type !== "Any" || search.budget !== null;
 
-  const visible = rooms.filter(
-    (r) =>
-      matchesChip(r, chip) &&
-      (search.block === "Any" || r.block === search.block) &&
-      (search.type === "Any" || r.type === search.type) &&
-      (search.budget === null || r.price <= search.budget),
-  );
+  const all = rooms ?? [];
+  const visible = matchSearch(all, search).filter((r) => matchesChip(r, chip));
 
   function clearAll() {
     setChip("All rooms");
@@ -128,9 +122,13 @@ export default function Rooms() {
             Rooms open for next semester
           </h2>
           <p className="mt-2 text-muted" aria-live="polite">
-            {visible.length === rooms.length
-              ? `${rooms.length} rooms available. Tap a room to see what's included.`
-              : `Showing ${visible.length} of ${rooms.length} rooms.`}
+            {!rooms
+              ? roomsFailed
+                ? "We couldn't load the rooms just now."
+                : "Loading rooms…"
+              : visible.length === all.length
+                ? `${all.length} rooms. Tap a room to see what's included.`
+                : `Showing ${visible.length} of ${all.length} rooms.`}
           </p>
         </div>
         {(searching || chip !== "All rooms") && (
@@ -166,7 +164,26 @@ export default function Rooms() {
         ))}
       </div>
 
-      {visible.length > 0 ? (
+      {!rooms ? (
+        roomsFailed ? (
+          <div className="mt-8 rounded-3xl border border-dashed border-line bg-mist px-6 py-16 text-center">
+            <p className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">Rooms didn&apos;t load</p>
+            <p className="mt-2 text-sm text-muted">Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={retryRooms}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-deep"
+            >
+              <RotateCw size={15} aria-hidden="true" />
+              Try again
+            </button>
+          </div>
+        ) : (
+          <div className="mt-8">
+            <RoomGridSkeleton />
+          </div>
+        )
+      ) : visible.length > 0 ? (
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4">
           {visible.map((r) => (
             <RoomCard key={r.id} room={r} onOpen={() => setOpen({ room: r, key: Date.now() })} />

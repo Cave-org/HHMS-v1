@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SessionExpiryRedirect from "@/components/nav/SessionExpiryRedirect";
 import AdminGate from "@/components/admin/AdminGate";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import AdminSidebar from "@/components/admin/AdminSidebar";
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <AdminProvider>
+      <SessionExpiryRedirect />
       <div className="min-h-screen bg-neutral-50 font-geist text-neutral-950 antialiased">
         <AdminSidebar />
         <div className="lg:pl-64">

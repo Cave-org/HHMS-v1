@@ -10,11 +10,18 @@ import { PanelHeader } from "./PageHeader";
 import { panel, textLink } from "./ui";
 import { PaymentsSkeleton } from "./Skeletons";
 
-function StatusBadge({ status }: { status: string }) {
+const statusLook: Record<Payment["status"], { label: string; badge: string; dot: string }> = {
+  Successful: { label: "Paid", badge: "bg-mint text-emerald-800", dot: "bg-ok" },
+  Pending: { label: "Waiting for approval", badge: "bg-aqua/35 text-ocean-ink", dot: "bg-ocean" },
+  Failed: { label: "Didn't go through", badge: "bg-red-50 text-danger", dot: "bg-danger" },
+};
+
+function StatusBadge({ status }: { status: Payment["status"] }) {
+  const look = statusLook[status];
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-mint px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-      <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" />
-      {status}
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${look.badge}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${look.dot}`} aria-hidden="true" />
+      {look.label}
     </span>
   );
 }
@@ -48,6 +55,7 @@ function PaymentsTable({ rows, onDownload }: { rows: Payment[]; onDownload: (p: 
                 </td>
                 <td className="whitespace-nowrap px-5 py-4 text-right font-medium tabular-nums">{formatCedis(p.amount)}</td>
                 <td className="px-3 py-2 text-right">
+                  {p.status === "Successful" && (
                   <button
                     type="button"
                     onClick={() => onDownload(p)}
@@ -56,6 +64,7 @@ function PaymentsTable({ rows, onDownload }: { rows: Payment[]; onDownload: (p: 
                   >
                     <Download size={16} />
                   </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -74,14 +83,18 @@ function PaymentsTable({ rows, onDownload }: { rows: Payment[]; onDownload: (p: 
               </p>
             </div>
             <StatusBadge status={p.status} />
-            <button
-              type="button"
-              onClick={() => onDownload(p)}
-              aria-label={`Download receipt ${p.id}`}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-ocean/10 hover:text-ocean"
-            >
-              <Download size={16} />
-            </button>
+            {p.status === "Successful" ? (
+              <button
+                type="button"
+                onClick={() => onDownload(p)}
+                aria-label={`Download receipt ${p.id}`}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-ocean/10 hover:text-ocean"
+              >
+                <Download size={16} />
+              </button>
+            ) : (
+              <span className="h-9 w-9" aria-hidden="true" />
+            )}
           </li>
         ))}
       </ul>

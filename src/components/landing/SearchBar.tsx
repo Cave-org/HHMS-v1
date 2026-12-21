@@ -2,17 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Building2, BedDouble, Wallet, ChevronDown, Search as SearchIcon } from "lucide-react";
-import { useRoomSearch, type Search } from "./RoomSearch";
-import { rooms } from "./rooms-data";
-
-function countMatches(s: Search) {
-  return rooms.filter(
-    (r) =>
-      (s.block === "Any" || r.block === s.block) &&
-      (s.type === "Any" || r.type === s.type) &&
-      (s.budget === null || r.price <= s.budget),
-  ).length;
-}
+import { matchSearch, useRoomSearch, type Search } from "./RoomSearch";
 
 function Field({
   icon,
@@ -64,7 +54,7 @@ const selectClass = (isSet: boolean) =>
   }`;
 
 export default function SearchBar() {
-  const { search, setSearch } = useRoomSearch();
+  const { search, setSearch, rooms } = useRoomSearch();
   const [draft, setDraft] = useState<Search>(search);
 
   // Follow the shared search when it changes elsewhere (e.g. "Clear filters")
@@ -74,7 +64,9 @@ export default function SearchBar() {
     setDraft(search);
   }
 
-  const matches = countMatches(draft);
+  // Null until the rooms have loaded; the button then just says "Search".
+  const matches = rooms ? matchSearch(rooms, draft).length : null;
+  const blocks = rooms ? [...new Set(rooms.map((r) => r.block))].sort() : ["A", "B", "C", "D"];
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -103,10 +95,11 @@ export default function SearchBar() {
             onChange={(e) => setDraft({ ...draft, block: e.target.value as Search["block"] })}
           >
             <option value="Any">Any block</option>
-            <option value="A">Block A</option>
-            <option value="B">Block B</option>
-            <option value="C">Block C</option>
-            <option value="D">Block D</option>
+            {blocks.map((b) => (
+              <option key={b} value={b}>
+                Block {b}
+              </option>
+            ))}
           </select>
         </Field>
 
@@ -154,13 +147,13 @@ export default function SearchBar() {
         >
           <SearchIcon size={18} aria-hidden="true" />
           <span>
-            {matches === 0 ? "Search" : `Show ${matches} ${matches === 1 ? "room" : "rooms"}`}
+            {!matches ? "Search" : `Show ${matches} ${matches === 1 ? "room" : "rooms"}`}
           </span>
         </button>
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {matches} {matches === 1 ? "room matches" : "rooms match"} your choices.
+        {matches === null ? "" : `${matches} ${matches === 1 ? "room matches" : "rooms match"} your choices.`}
       </p>
     </form>
   );

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { CheckCircle2, CreditCard, Download, Loader2, Smartphone } from "lucide-react";
+import { CheckCircle2, CircleX, CreditCard, Download, Loader2, Smartphone } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { errorMessage } from "@/lib/api";
 import type { Payment, PaymentMethod } from "@/lib/domain/types";
@@ -12,7 +12,11 @@ import { paymentSchema } from "@/lib/validation/schemas";
 import { useDashboard } from "./DashboardStore";
 import { btn, input, option } from "./ui";
 
-type Stage = "form" | "confirm" | "done";
+type Stage = "form" | "waiting" | "done" | "failed";
+
+/** How often to ask whether the payment has gone through, and when to say it's taking a while. */
+const CHECK_EVERY_MS = 4000;
+const SLOW_AFTER_MS = 90_000;
 
 // Logos live in public/images/payments. If one fails to load, a coloured tile shows instead.
 const methods: { value: PaymentMethod; label: string; tint: string; logo?: string }[] = [
@@ -39,7 +43,7 @@ function MethodLogo({ m }: { m: (typeof methods)[number] }) {
 }
 
 export default function PayDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data, balance, pay, downloadReceipt } = useDashboard();
+  const { data, balance, startPayment, checkPayment, downloadReceipt } = useDashboard();
   const [stage, setStage] = useState<Stage>("form");
   const [mode, setMode] = useState<"full" | "part">("full");
   const [partCedis, setPartCedis] = useState("");
@@ -49,7 +53,10 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
   const [busy, setBusy] = useState(false);
   // Kept after paying: the balance (and so the computed amount) changes once paid.
   const [receipt, setReceipt] = useState<Payment | null>(null);
+  const [failed, setFailed] = useState<Payment | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [slow, setSlow] = useState(false);
 
   const billing = data?.billing ?? null;
   const booking = data?.booking ?? null;
@@ -58,6 +65,9 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
   const momoNumber = phone ?? data?.student.phone ?? "";
   const amount = mode === "full" ? balance : cedisToPesewas(Number(partCedis) || 0);
   const isMomo = method !== "Card";
+  // A payment still waiting for approval, including one started before the dialog was last closed.
+  const pending = data?.payments.find((p) => p.status === "Pending") ?? null;
+  const view: Stage = stage === "form" && pending ? "waiting" : stage;
 
   function reset() {
     setStage("form");
@@ -68,10 +78,12 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
     setErrors({});
     setBusy(false);
     setConfirmedBooking(false);
+    setFailed(null);
+    setSlow(false);
   }
 
   function close() {
-    if (busy) return; // don't lose a payment in flight
+    if (busy) return; // don't lose a request in flight
     onClose();
     setTimeout(reset, 250); // after the closing animation, so nothing jumps
   }
@@ -88,27 +100,51 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
       document.getElementById(e.amount ? "part-amount" : "momo-phone")?.focus();
       return;
     }
-    setErrors({});
-    setStage("confirm");
-  }
-
-  async function confirm() {
     setBusy(true);
     setErrors({});
+    startPayment(result.data)
+      .then(() => {
+        setSlow(false);
+        setStage("waiting");
+      })
+      .catch((err: unknown) => setErrors({ form: errorMessage(err) }))
+      .finally(() => setBusy(false));
+  }
+
+  /** Ask whether the waiting payment has gone through. */
+  async function check(paymentId: string) {
+    setChecking(true);
     try {
-      // TODO(backend): the real flow starts a payment with the provider and waits
-      // for its webhook before marking the payment successful.
-      const payment = await pay({ amount, method, phone: isMomo ? momoNumber : undefined });
-      setConfirmedBooking(depositDue);
-      setReceipt(payment);
-      setStage("done");
+      const wasDeposit = depositDue;
+      const payment = await checkPayment(paymentId);
+      if (payment.status === "Successful") {
+        setConfirmedBooking(wasDeposit);
+        setReceipt(payment);
+        setStage("done");
+      } else if (payment.status === "Failed") {
+        setFailed(payment);
+        setStage("failed");
+      }
     } catch (err) {
       setErrors({ form: errorMessage(err) });
-      setStage("form");
-    } finally {
-      setBusy(false);
     }
+    setChecking(false);
   }
+
+  // While waiting, keep checking on our own, and say so if it's taking long.
+  const waitingId = open && view === "waiting" ? pending?.id : undefined;
+  useEffect(() => {
+    if (!waitingId) return;
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks += 1;
+      if (ticks * CHECK_EVERY_MS >= SLOW_AFTER_MS) setSlow(true);
+      void check(waitingId);
+    }, CHECK_EVERY_MS);
+    return () => clearInterval(timer);
+    // `check` only changes when the store does; restarting on each change would reset the timer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingId]);
 
   if (!billing || !data) {
     return (
@@ -121,7 +157,7 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
     );
   }
 
-  if (balance === 0 && stage === "form") {
+  if (balance === 0 && view === "form") {
     return (
       <Modal open={open} onClose={close} title="You're all paid up">
         <p className="text-sm text-neutral-500">There&apos;s nothing to pay for the {billing.period.toLowerCase()}.</p>
@@ -136,16 +172,26 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
     <Modal
       open={open}
       onClose={close}
-      title={stage === "done" ? "Payment received" : depositDue ? "Pay your deposit" : "Pay hostel fees"}
+      title={
+        view === "done"
+          ? "Payment received"
+          : view === "failed"
+            ? "Payment didn't go through"
+            : view === "waiting"
+              ? "Waiting for approval"
+              : depositDue
+                ? "Pay your deposit"
+                : "Pay hostel fees"
+      }
       description={
-        stage === "form"
+        view === "form"
           ? depositDue
             ? `Pay at least ${formatCedis(minimum)} by ${formatDate(booking!.holdUntil)} to confirm your booking.`
             : `${billing.period}. Balance ${formatCedis(balance)}.`
           : undefined
       }
     >
-      {stage === "form" && (
+      {view === "form" && (
         <div className="space-y-6">
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Amount</legend>
@@ -268,38 +314,77 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
             </p>
           )}
 
-          <button type="button" onClick={review} className={btn.primaryLg}>
+          <button type="button" onClick={review} disabled={busy} className={btn.primaryLg}>
+            {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
             {amount > 0 ? `Pay ${formatCedis(amount)}` : "Pay"}
           </button>
         </div>
       )}
 
-      {stage === "confirm" && (
+      {view === "waiting" && pending && (
         <div className="animate-rise text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-aqua/40 text-ocean">
-            {isMomo ? <Smartphone size={20} aria-hidden="true" /> : <CreditCard size={20} aria-hidden="true" />}
+            {pending.method === "Card" ? <CreditCard size={20} aria-hidden="true" /> : <Smartphone size={20} aria-hidden="true" />}
           </span>
           <p className="mt-4 text-base font-medium">
-            {isMomo ? "Approve the payment on your phone" : "Finish on the secure payment page"}
+            {pending.method === "Card" ? "Finish on the secure payment page" : "Approve the payment on your phone"}
           </p>
           <p className="mx-auto mt-1.5 max-w-xs text-sm text-neutral-500">
-            {isMomo
-              ? `We've sent a ${formatCedis(amount)} request to ${momoNumber}. Enter your ${method} PIN when the prompt appears. Never share your PIN with anyone, including Harmony staff.`
-              : `Complete your ${formatCedis(amount)} card payment, then come back here.`}
+            {pending.method === "Card"
+              ? `Complete your ${formatCedis(pending.amount)} card payment, then come back here.`
+              : `We've sent a ${formatCedis(pending.amount)} request to your ${pending.method} number. Enter your PIN when the prompt appears. Never share your PIN with anyone, including Harmony staff.`}
           </p>
+          <p role="status" className="mt-4 inline-flex items-center gap-2 text-xs text-neutral-500">
+            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            {slow
+              ? "Still waiting. Approvals can take a few minutes. You can close this and come back."
+              : "Checking for your approval"}
+          </p>
+          {errors.form && (
+            <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-danger">
+              {errors.form}
+            </p>
+          )}
           <div className="mt-6 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setStage("form")} disabled={busy} className={btn.secondaryLg}>
-              Change details
+            <button type="button" onClick={close} className={btn.secondaryLg}>
+              Close
             </button>
-            <button type="button" onClick={confirm} disabled={busy} className={btn.primaryLg}>
-              {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
-              {busy ? "Checking payment" : "I've approved it"}
+            <button type="button" onClick={() => check(pending.id)} disabled={checking} className={btn.primaryLg}>
+              {checking && <Loader2 className="animate-spin" aria-hidden="true" />}
+              {checking ? "Checking payment" : "I've approved it"}
             </button>
           </div>
         </div>
       )}
 
-      {stage === "done" && receipt && (
+      {view === "failed" && failed && (
+        <div className="animate-rise text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-danger">
+            <CircleX size={22} aria-hidden="true" />
+          </span>
+          <p className="mt-4 text-base font-medium">{formatCedis(failed.amount)} wasn&apos;t taken</p>
+          <p className="mx-auto mt-1.5 max-w-xs text-sm text-neutral-500">
+            {failed.failureReason ?? "The payment provider didn't accept it."} No money left your account.
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-2">
+            <button type="button" onClick={close} className={btn.secondaryLg}>
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFailed(null);
+                setStage("form");
+              }}
+              className={btn.primaryLg}
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {view === "done" && receipt && (
         <div className="animate-rise text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-mint text-ok">
             <CheckCircle2 size={22} aria-hidden="true" />
