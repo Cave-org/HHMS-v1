@@ -125,3 +125,73 @@ export const notificationPreferencesSchema = z.object({
   email: z.boolean(),
   sms: z.boolean(),
 });
+
+/* ---------- Hall office (admin) ---------- */
+
+export const NOTICE_TAGS = ["Office", "Maintenance", "Community"] as const;
+export const ROOM_TYPES = ["Single", "2-in-a-room", "4-in-a-room"] as const;
+export const AMENITIES = ["Ensuite", "With balcony", "Air-conditioned", "Wi-Fi"] as const;
+export const FLOORS = ["Ground floor", "First floor", "Second floor", "Third floor"] as const;
+
+/** The office asks a student to fix something before approval. */
+export const requestChangesSchema = z.object({
+  studentId: id,
+  note: text({ min: 10, max: 500, label: "a note for the student" }),
+});
+export type RequestChangesInput = z.infer<typeof requestChangesSchema>;
+
+export const bedServiceSchema = z.object({
+  roomId: id,
+  bedId: id,
+  inService: z.boolean(),
+});
+export type BedServiceInput = z.infer<typeof bedServiceSchema>;
+
+export const createRoomSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]-\d{3}$/, "Use the block letter and room number, like A-215."),
+  floor: z.enum(FLOORS, "Choose a floor."),
+  type: z.enum(ROOM_TYPES, "Choose a room type."),
+  /** In pesewas. */
+  pricePerSemester: z
+    .number("Enter the price per semester.")
+    .int("Enter a whole amount.")
+    .min(50_000, "The price must be at least GH₵ 500.")
+    .max(5_000_000, "The price can be at most GH₵ 50,000."),
+  amenities: z.array(z.enum(AMENITIES)).max(AMENITIES.length),
+});
+export type CreateRoomInput = z.infer<typeof createRoomSchema>;
+
+export const extendHoldSchema = z.object({
+  bookingId: id,
+  days: z.number().int().min(1, "Extend by 1 to 7 days.").max(7, "Extend by 1 to 7 days."),
+});
+export type ExtendHoldInput = z.infer<typeof extendHoldSchema>;
+
+export const assignRequestSchema = z.object({
+  requestId: id,
+  staffId: id,
+});
+export type AssignRequestInput = z.infer<typeof assignRequestSchema>;
+
+export const requestUpdateSchema = z
+  .object({
+    requestId: id,
+    status: z.enum(["in_progress", "resolved"], "Choose a status."),
+    note: text({ max: 500, label: "the update" }).optional(),
+  })
+  .refine((v) => v.status !== "resolved" || (v.note?.length ?? 0) >= 4, {
+    path: ["note"],
+    message: "Say what was done, so the student knows.",
+  });
+export type RequestUpdateInput = z.infer<typeof requestUpdateSchema>;
+
+export const noticeSchema = z.object({
+  title: text({ min: 4, max: 80, label: "a title" }),
+  body: text({ min: 10, max: 1000, label: "the message" }),
+  tag: z.enum(NOTICE_TAGS, "Choose a category."),
+});
+export type NoticeInput = z.infer<typeof noticeSchema>;
