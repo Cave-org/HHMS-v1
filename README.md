@@ -52,7 +52,7 @@ HHMS aims to solve this by bringing everything into one system.
 
 ## Current Status
 
-🟡 **Early development.** The landing page, sign-up, log in and the student dashboard (booking, payments, requests, notices, profile) are built on sample data. The backend and the stack behind it are still being discussed.
+🟡 **Early development.** The landing page, sign-up, log in, the student dashboard (booking, payments, requests, notices, profile) and the hall office side (approvals, rooms and beds, bookings, fees, repairs, notices) are built on sample data. To try the office, log in as Staff with `office@harmony.example` and any password. The backend and the stack behind it are still being discussed.
 
 ---
 

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BedDouble, Eye, EyeOff, GraduationCap, Loader2 } from "lucide-react";
 import { authField, authInput, authSubmit } from "@/components/auth/AuthShell";
-import { authApi, errorMessage } from "@/lib/api";
-import { safeInternalPath } from "@/lib/security";
+import { authApi, errorMessage, isMockData } from "@/lib/api";
+import { landingPath } from "@/lib/security";
 import { fieldErrors, id as idSchema } from "@/lib/validation/common";
 import { loginSchema } from "@/lib/validation/schemas";
 
@@ -42,11 +42,13 @@ export default function LoginForm() {
     setErrors({});
     setSubmitting(true);
     try {
-      await authApi().login(result.data);
+      // The server says who this is; the Student/Staff switch only changes the hints.
+      const { role: signedInAs } = await authApi().login(result.data);
       // Never redirect to a URL from the query string without checking it stays on this site.
-      const destination = room
-        ? `/dashboard/book?room=${encodeURIComponent(room)}`
-        : safeInternalPath(params.get("next"));
+      const destination =
+        signedInAs === "student" && room
+          ? `/dashboard/book?room=${encodeURIComponent(room)}`
+          : landingPath(signedInAs, params.get("next"));
       router.replace(destination);
       // Next.js keeps this page alive in the background after we leave, so reset it now:
       // otherwise coming back shows a stuck "Logging in" button and still holds the password.
@@ -163,6 +165,12 @@ export default function LoginForm() {
             </Link>
           </div>
         </div>
+
+        {role === "Staff" && isMockData && (
+          <p className="px-5 text-xs text-muted">
+            Preview: sign in with <span className="font-medium text-ink">office@harmony.example</span> and any password.
+          </p>
+        )}
 
         {errors.form && (
           <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">

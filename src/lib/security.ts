@@ -33,3 +33,16 @@ export function safeInternalPath(next: string | null | undefined, fallback = "/d
     return fallback;
   }
 }
+
+/**
+ * Where to send someone after they sign in. A `?next=` link is honoured only
+ * if it stays on this site AND inside their own area, so a student link can't
+ * land staff in the wrong place and vice versa. (The server still decides who
+ * may see what; this only picks a sensible page.)
+ */
+export function landingPath(role: "student" | "staff", next: string | null | undefined): string {
+  const home = role === "staff" ? "/admin" : "/dashboard";
+  const path = safeInternalPath(next, home);
+  const inArea = path === home || path.startsWith(`${home}/`) || path.startsWith(`${home}?`);
+  return inArea ? path : home;
+}

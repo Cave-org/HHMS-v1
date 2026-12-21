@@ -4,8 +4,16 @@ import type {
   RoomListing,
   Student,
 } from "@/lib/domain/types";
+import type { AdminSnapshot } from "@/lib/domain/admin";
 import type {
+  AssignRequestInput,
+  BedServiceInput,
   BookingInput,
+  CreateRoomInput,
+  ExtendHoldInput,
+  NoticeInput,
+  RequestChangesInput,
+  RequestUpdateInput,
   ChangePasswordInput,
   ContactDetailsInput,
   EmergencyContactInput,
@@ -93,9 +101,47 @@ export interface StudentApi {
   changePassword(input: ChangePasswordInput): Promise<void>;
 }
 
+/**
+ * The hall office side. Every change returns a fresh snapshot so all office
+ * screens stay in step. The backend MUST check the caller is staff on every
+ * call: hiding these screens from students is not security.
+ */
+export interface AdminApi {
+  getSnapshot(): Promise<AdminSnapshot>;
+
+  /* Applications */
+  approveStudent(studentId: string): Promise<AdminSnapshot>;
+  /** Sends the student back a note explaining what to fix. */
+  requestStudentChanges(input: RequestChangesInput): Promise<AdminSnapshot>;
+
+  /* Rooms and beds */
+  createRoom(input: CreateRoomInput): Promise<AdminSnapshot>;
+  /** Take a free bed off the market (broken, being repaired) or put it back. */
+  setBedService(input: BedServiceInput): Promise<AdminSnapshot>;
+
+  /* Bookings */
+  extendHold(input: ExtendHoldInput): Promise<AdminSnapshot>;
+  /** Cancel an unpaid booking and free its bed. */
+  releaseBooking(bookingId: string): Promise<AdminSnapshot>;
+
+  /* Payments */
+  sendPaymentReminder(studentId: string): Promise<AdminSnapshot>;
+
+  /* Maintenance */
+  assignRequest(input: AssignRequestInput): Promise<AdminSnapshot>;
+  updateRequest(input: RequestUpdateInput): Promise<AdminSnapshot>;
+
+  /* Notices */
+  createNotice(input: NoticeInput): Promise<AdminSnapshot>;
+  deleteNotice(noticeId: string): Promise<AdminSnapshot>;
+}
+
+/** Who signed in. Decides where they land; the server enforces access. */
+export type Role = "student" | "staff";
+
 export interface AuthApi {
   /** Rejects with `unauthorized` for a wrong email OR password (never say which). */
-  login(input: LoginInput): Promise<void>;
+  login(input: LoginInput): Promise<{ role: Role }>;
   /** Always resolves, whether or not the email has an account (no account enumeration). */
   requestPasswordReset(input: ForgotPasswordInput): Promise<void>;
   resetPassword(input: ResetPasswordInput): Promise<void>;

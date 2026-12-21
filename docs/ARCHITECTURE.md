@@ -24,6 +24,9 @@ src/
 │   │   ├── (overview)/       /dashboard
 │   │   ├── book/ room/ requests/ requests/[id]/ notices/ payments/ profile/
 │   │   └── error.tsx         Crash screen inside the dashboard
+│   ├── admin/                Hall office (staff) side, same structure
+│   │   ├── (overview)/       /admin
+│   │   └── students/ students/[id]/ rooms/ bookings/ payments/ requests/ requests/[id]/ notices/
 │   ├── error.tsx  global-error.tsx  not-found.tsx
 │   └── layout.tsx            Root layout: fonts, global CSS, page progress bar
 │
@@ -35,10 +38,14 @@ src/
 │   │   ├── booking/  profile/   Feature folders for bigger screens
 │   │   ├── ui.ts                Shared class names (buttons, panels, inputs)
 │   │   └── Skeletons.tsx        Loading placeholders
+│   ├── admin/                Hall office screens and their store
+│   │   ├── AdminStore.tsx       ← all office state and actions
+│   │   └── ui.tsx               Table styles, ActionButton, status badges
 │   ├── forms/ ui/ nav/       Shared building blocks
 │
 └── lib/                      No React here. Plain, testable TypeScript.
     ├── domain/types.ts       What a Student, Booking, Payment… looks like
+    ├── domain/admin.ts       What the hall office sees (beds with occupants, balances…)
     ├── api/                  The data layer (see below)
     ├── validation/           zod schemas and upload rules, shared by every form
     ├── format.ts             Money and date formatting
@@ -50,28 +57,35 @@ src/
 ## How data moves
 
 ```
-Screen ──► useDashboard() ──► DashboardStore ──► studentApi() ──► adapter
-                                                                   ├─ mock (today)
-                                                                   └─ http (when the backend exists)
+Student screen ──► useDashboard() ──► DashboardStore ──► studentApi() ──┐
+Office screen  ──► useAdmin()     ──► AdminStore     ──► adminApi()   ──┼─► adapter
+                                                                         │    ├─ mock (today)
+Log in / out   ──────────────────────────────────────► authApi()    ──┘    └─ http (later)
 ```
+
+The office side follows exactly the same rules as the student side. Its
+store exposes counts the screens share (`counts.pending`, `counts.unassigned`…),
+and every change returns a fresh `AdminSnapshot`.
 
 1. **Screens never fetch data or import sample data.** They read `data` from
    `useDashboard()` and call its actions (`pay`, `book`, `reportProblem`…).
 2. **The store** (`DashboardStore.tsx`) loads everything once through
    `studentApi().getDashboard()`, and updates its state only from what the
    API returns. It's the one place to add caching or live updates later.
-3. **The API contract** is `src/lib/api/types.ts` (`StudentApi`, `AuthApi`).
+3. **The API contract** is `src/lib/api/types.ts` (`StudentApi`, `AdminApi`, `AuthApi`).
    Every method resolves with fresh data or rejects with an `ApiError`
    (`code` says what went wrong; `errorMessage()` turns any error into a
    message that is safe to show).
 4. **The mock adapter** (`src/lib/api/mock/`) behaves like a real server: it
    validates with the same schemas, enforces the business rules, and never
    hands out references to its internal state. Its tests double as the spec
-   for the backend.
+   for the backend. All three adapters share one in-memory database
+   (`mock/db.ts`), so approving a student in the office lets them book on
+   their dashboard in the same browser tab. Reloading the page resets it.
 
 ### Connecting the real backend
 
-1. Create `src/lib/api/http/` implementing `StudentApi` and `AuthApi`:
+1. Create `src/lib/api/http/` implementing `StudentApi`, `AdminApi` and `AuthApi`:
    - send `credentials: "include"` so the session cookie goes with each request;
    - parse **every response** with a zod schema before trusting it;
    - map status codes to `ApiError` codes (401 → `unauthorized`,
@@ -93,6 +107,7 @@ Mock-only test inputs:
 
 | To see… | Do this |
 |---|---|
+| The hall office | Log in as **Staff** with `office@harmony.example` and any password, or open `/admin` |
 | Wrong password / rate limiting | Log in with the password `incorrect` (6 times to hit the limit) |
 | Expired reset link | Open `/reset-password?token=expired-reset-token-0000` |
 | Valid reset link | Open `/reset-password?token=abcdefghijklmnopqrstuvwxyz` |
@@ -110,7 +125,8 @@ rule below again. These front-end rules stop mistakes early and make attacks har
 - **No `dangerouslySetInnerHTML`**, no building HTML strings, no `eval`. React
   escapes text for you; keep it that way.
 - **Redirects from the URL go through `safeInternalPath()`** (stops open
-  redirects to phishing sites).
+  redirects to phishing sites). After sign-in, `landingPath()` also keeps
+  students out of `/admin` links and staff out of `/dashboard` links.
 - **Uploads go through `checkUpload()`** with a rule from `upload.ts`. The
   server must still check the real file contents and store uploads privately.
 - **Errors shown to users come from `errorMessage()`.** Never show raw error
@@ -125,6 +141,8 @@ rule below again. These front-end rules stop mistakes early and make attacks har
 
 ### What the backend must do (not possible in the browser)
 
+- Protect `/admin` for hall staff only, and check the staff role on every
+  office API call. `login()` returns the role only to pick the landing page.
 - Protect `/dashboard` and every API route with a server-side session check
   (HTTP-only, `Secure`, `SameSite=Lax` cookie); add `proxy.ts` to redirect
   signed-out users to `/login?next=…`.

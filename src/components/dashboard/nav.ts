@@ -1,6 +1,3 @@
-"use client";
-
-import { usePathname } from "next/navigation";
 import { BedDouble, Bell, LayoutGrid, Wallet, Wrench, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
@@ -31,9 +28,8 @@ function matches(path: string, href: string) {
   return path === href || path.startsWith(href + "/");
 }
 
-/** The page being shown, for highlighting navigation and the breadcrumb. */
-export function useCurrentNav(): CurrentPage {
-  const path = usePathname() ?? "/dashboard";
+/** The page at `path`, for highlighting navigation and the breadcrumb. */
+export function currentPage(path: string): CurrentPage {
   const other = otherPages.find((p) => matches(path, p.href));
   if (other) return { href: other.highlight, label: other.label };
   const item = navItems.slice(1).find((n) => matches(path, n.href)) ?? navItems[0];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeFilename, safeInternalPath } from "./security";
+import { landingPath, safeFilename, safeInternalPath } from "./security";
 
 describe("safeInternalPath (open-redirect protection)", () => {
   it("keeps paths inside the app", () => {
@@ -29,5 +29,21 @@ describe("safeFilename", () => {
   });
   it("falls back when nothing is left", () => {
     expect(safeFilename("///", "receipt")).toBe("receipt");
+  });
+});
+
+describe("landingPath", () => {
+  it("sends each role to its own area by default", () => {
+    expect(landingPath("student", null)).toBe("/dashboard");
+    expect(landingPath("staff", null)).toBe("/admin");
+  });
+
+  it("keeps a next link inside the right area", () => {
+    expect(landingPath("staff", "/admin/requests/REQ-1")).toBe("/admin/requests/REQ-1");
+    expect(landingPath("student", "/dashboard/payments")).toBe("/dashboard/payments");
+    expect(landingPath("student", "/admin")).toBe("/dashboard");
+    expect(landingPath("staff", "/dashboard/payments")).toBe("/admin");
+    expect(landingPath("staff", "/administrator")).toBe("/admin");
+    expect(landingPath("staff", "//evil.example/admin")).toBe("/admin");
   });
 });

@@ -1,30 +1,30 @@
 /**
- * SAMPLE DATA for the mock adapter only. Nothing outside `src/lib/api/mock`
+ * SAMPLE DATA for the mock adapters only. Nothing outside `src/lib/api/mock`
  * may import this file: screens get data through `@/lib/api`.
+ *
+ * One hall, ten students, five rooms. "Ama" is the student you see on the
+ * student dashboard; her situation changes with the preview scenario. The
+ * other students fill the hall office screens.
  *
  * Money is in pesewas (GH₵ 1 = 100).
  */
 
+import type { StaffMember } from "@/lib/domain/admin";
 import type {
-  Billing,
   Booking,
-  DashboardSnapshot,
   HallInfo,
   MaintenanceRequest,
-  Notice,
   Payment,
-  RoomAssignment,
-  RoomListing,
   Student,
 } from "@/lib/domain/types";
+import { BOOKING_DEPOSIT, type DbNotice, type DbRoom, type DbStudent, type MockDb } from "./db";
 
 export const CURRENT_PERIOD = "Second semester 2026/27";
-export const UTILITIES = 40_000;
-export const MAINTENANCE_LEVY = 20_000;
-/** Smallest first payment that confirms a booking. */
-export const BOOKING_DEPOSIT = 100_000;
-/** Smallest part payment once a student has a room. */
-export const MIN_PART_PAYMENT = 10_000;
+const LAST_PERIOD = "First semester 2026/27";
+const FEES_DUE = "2027-01-15";
+
+/** The student signed in on the student dashboard. */
+export const AMA_ID = "stu_01";
 
 export const hall: HallInfo = {
   office: {
@@ -48,24 +48,32 @@ export const hall: HallInfo = {
   ],
 };
 
-function beds(roomId: string, count: number, taken: number[]): RoomListing["beds"] {
+export const staff: StaffMember[] = [
+  { id: "stf_yaw", name: "Yaw", trade: "Plumbing" },
+  { id: "stf_kojo", name: "Kojo", trade: "Electrical" },
+  { id: "stf_mensah", name: "Mensah", trade: "Carpentry" },
+  { id: "stf_akosua", name: "Akosua", trade: "Cleaning" },
+  { id: "stf_selasi", name: "Selasi", trade: "Internet" },
+];
+
+function beds(roomId: string, count: number): DbRoom["beds"] {
   const labels = count === 1 ? ["The bed"] : Array.from({ length: count }, (_, i) => `Bed ${i + 1}`);
-  return labels.map((label, i) => ({ id: `${roomId}-b${i + 1}`, label, available: !taken.includes(i + 1) }));
+  return labels.map((label, i) => ({ id: `${roomId}-b${i + 1}`, label, outOfService: false }));
 }
 
-export function seedRooms(): RoomListing[] {
+export function seedRooms(): DbRoom[] {
   return [
-    { id: "A-204", block: "A", floor: "Second floor", type: "2-in-a-room", amenities: ["Ensuite"], pricePerSemester: 360_000, photo: "photo-1648668425549-84b695d2ec2a", photoAlt: "Bright bedroom with a cosy bed, lamp and soft pillows", beds: beds("A-204", 2, [1, 2]) },
-    { id: "A-210", block: "A", floor: "Second floor", type: "2-in-a-room", amenities: ["Ensuite", "Wi-Fi"], pricePerSemester: 380_000, photo: "photo-1648668425549-84b695d2ec2a", photoAlt: "Bright two-bed room with a desk", beds: beds("A-210", 2, [1]) },
-    { id: "B-112", block: "B", floor: "First floor", type: "Single", amenities: ["With balcony"], pricePerSemester: 680_000, photo: "photo-1629140727571-9b5c6f6267b4", photoAlt: "Calm single room with a low bed and long curtains", beds: beds("B-112", 1, []) },
-    { id: "C-305", block: "C", floor: "Third floor", type: "4-in-a-room", amenities: ["Wi-Fi"], pricePerSemester: 290_000, photo: "photo-1600054648630-e10e710825f6", photoAlt: "Warm room with a terracotta wall and framed art", beds: beds("C-305", 4, [1, 3]) },
-    { id: "D-118", block: "D", floor: "First floor", type: "Single", amenities: ["Air-conditioned", "Ensuite"], pricePerSemester: 750_000, beds: beds("D-118", 1, [1]) },
+    { id: "A-204", block: "A", floor: "Second floor", type: "2-in-a-room", amenities: ["Ensuite"], pricePerSemester: 360_000, photo: "photo-1648668425549-84b695d2ec2a", photoAlt: "Bright bedroom with a cosy bed, lamp and soft pillows", beds: beds("A-204", 2) },
+    { id: "A-210", block: "A", floor: "Second floor", type: "2-in-a-room", amenities: ["Ensuite", "Wi-Fi"], pricePerSemester: 380_000, photo: "photo-1648668425549-84b695d2ec2a", photoAlt: "Bright two-bed room with a desk", beds: beds("A-210", 2) },
+    { id: "B-112", block: "B", floor: "First floor", type: "Single", amenities: ["With balcony"], pricePerSemester: 680_000, photo: "photo-1629140727571-9b5c6f6267b4", photoAlt: "Calm single room with a low bed and long curtains", beds: beds("B-112", 1) },
+    { id: "C-305", block: "C", floor: "Third floor", type: "4-in-a-room", amenities: ["Wi-Fi"], pricePerSemester: 290_000, photo: "photo-1600054648630-e10e710825f6", photoAlt: "Warm room with a terracotta wall and framed art", beds: beds("C-305", 4) },
+    { id: "D-118", block: "D", floor: "First floor", type: "Single", amenities: ["Air-conditioned", "Ensuite"], pricePerSemester: 750_000, beds: beds("D-118", 1) },
   ];
 }
 
 export function seedStudent(overrides: Partial<Student> = {}): Student {
   return {
-    id: "stu_01",
+    id: AMA_ID,
     firstName: "Ama",
     fullName: "Ama Serwaa Boateng",
     studentId: "10987654",
@@ -82,45 +90,69 @@ export function seedStudent(overrides: Partial<Student> = {}): Student {
   };
 }
 
-export function billingFor(listing: Pick<RoomListing, "pricePerSemester">): Billing {
+/* ---------- Building blocks ---------- */
+
+const received = (at: string) => ({ at, text: "Request received by the hall office.", by: "office" as const });
+
+function booking(id: string, roomId: string, bed: number, status: Booking["status"], createdAt: string, holdUntil: string): Booking {
   return {
+    id,
+    roomId,
+    bedId: `${roomId}-b${bed}`,
+    bedLabel: roomId === "B-112" || roomId === "D-118" ? "The bed" : `Bed ${bed}`,
     period: CURRENT_PERIOD,
-    total: listing.pricePerSemester + UTILITIES + MAINTENANCE_LEVY,
-    dueDate: "2027-01-15",
-    breakdown: [
-      { label: "Accommodation", amount: listing.pricePerSemester },
-      { label: "Utilities (water and power)", amount: UTILITIES },
-      { label: "Maintenance levy", amount: MAINTENANCE_LEVY },
-    ],
-    minimumPayment: MIN_PART_PAYMENT,
+    status,
+    createdAt,
+    holdUntil,
+    deposit: BOOKING_DEPOSIT,
   };
 }
 
-export function assignmentFor(listing: RoomListing, bedLabel: string, since: string): RoomAssignment {
+function pay(id: string, date: string, amount: number, method: Payment["method"], term = CURRENT_PERIOD): Payment {
+  return { id, date, amount, method, status: "Successful", term };
+}
+
+type Person = Partial<DbStudent> & { student: Student };
+
+function person(p: Person): DbStudent {
   return {
-    roomId: listing.id,
-    block: listing.block,
-    floor: listing.floor,
-    type: listing.type,
-    amenities: [...listing.amenities],
-    photo: listing.photo,
-    bedLabel,
-    keyNumber: `${listing.id}-${bedLabel.replace(/\D/g, "") || "1"}`,
-    since,
-    moveOut: "2027-05-31",
-    roommates:
-      listing.id === "A-204" ? [{ name: "Efua Mensah", programme: "BA Economics, Level 300" }] : [],
+    appliedAt: "2026-07-20T09:00:00Z",
+    booking: null,
+    movedInAt: null,
+    payments: [],
+    requests: [],
+    readNotices: [],
+    remindedAt: null,
+    ...p,
   };
 }
 
-const residentPayments: Payment[] = [
-  { id: "PAY-8821", date: "2026-12-12", amount: 120_000, method: "MTN MoMo", status: "Successful", term: CURRENT_PERIOD },
-  { id: "PAY-8607", date: "2026-11-28", amount: 120_000, method: "Card", status: "Successful", term: CURRENT_PERIOD },
-  { id: "PAY-8115", date: "2026-08-20", amount: 220_000, method: "MTN MoMo", status: "Successful", term: "First semester 2026/27" },
-  { id: "PAY-7980", date: "2026-08-04", amount: 200_000, method: "Telecel Cash", status: "Successful", term: "First semester 2026/27" },
-];
+function other(
+  id: string,
+  fullName: string,
+  studentId: string,
+  programme: string,
+  level: string,
+  extra: Partial<Student> = {},
+): Student {
+  const firstName = fullName.split(" ")[0];
+  return seedStudent({
+    id,
+    firstName,
+    fullName,
+    studentId,
+    programme,
+    level,
+    email: `${firstName.toLowerCase()}@example.com`,
+    phone: `024${studentId.slice(-7)}`,
+    emergencyContact: null,
+    ...extra,
+  });
+}
 
-const residentRequests: MaintenanceRequest[] = [
+/* ---------- Ama: the student on the student dashboard ---------- */
+
+const amaRequests: MaintenanceRequest[] = [
   {
     id: "REQ-110",
     title: "Wardrobe door hinge is loose",
@@ -131,7 +163,7 @@ const residentRequests: MaintenanceRequest[] = [
     createdAt: "2026-12-14T09:12:00Z",
     hasPhoto: false,
     studentConfirmed: false,
-    updates: [{ at: "2026-12-14T09:12:00Z", text: "Request received by the hall office.", by: "office" }],
+    updates: [received("2026-12-14T09:12:00Z")],
   },
   {
     id: "REQ-104",
@@ -145,8 +177,8 @@ const residentRequests: MaintenanceRequest[] = [
     hasPhoto: true,
     studentConfirmed: false,
     updates: [
-      { at: "2026-12-10T18:40:00Z", text: "Request received by the hall office.", by: "office" },
-      { at: "2026-12-11T10:05:00Z", text: "Assigned to Yaw (plumbing).", by: "office" },
+      received("2026-12-10T18:40:00Z"),
+      { at: "2026-12-11T10:05:00Z", text: "Assigned to Yaw (Plumbing).", by: "office" },
       { at: "2026-12-12T14:30:00Z", text: "Waiting on a new washer, due 18 Dec.", by: "staff" },
     ],
   },
@@ -162,22 +194,163 @@ const residentRequests: MaintenanceRequest[] = [
     hasPhoto: false,
     studentConfirmed: false,
     updates: [
-      { at: "2026-12-02T07:55:00Z", text: "Request received by the hall office.", by: "office" },
-      { at: "2026-12-02T09:00:00Z", text: "Assigned to Kojo (electrical).", by: "office" },
+      received("2026-12-02T07:55:00Z"),
+      { at: "2026-12-02T09:00:00Z", text: "Assigned to Kojo (Electrical).", by: "office" },
       { at: "2026-12-04T15:20:00Z", text: "Fixed. Fan regulator replaced.", by: "staff" },
     ],
   },
 ];
 
-const notices: Notice[] = [
-  { id: "N-31", title: "Water off in Block A on Friday", body: "Water will be off from 9am to 1pm while the tanks are cleaned. Please store some water the night before.", date: "2026-12-14", tag: "Maintenance", unread: true },
-  { id: "N-30", title: "Second semester fees", body: "Fees for the second semester are due by 15 January. You can pay in parts from your dashboard.", date: "2026-12-11", tag: "Office", unread: true },
-  { id: "N-28", title: "Quiet hours during exams", body: "Quiet hours run from 8pm to 7am until exams end. Thank you for keeping the floors calm.", date: "2026-12-05", tag: "Community", unread: false },
-  { id: "N-24", title: "Fire drill on Wednesday", body: "There will be a short fire drill at 4pm. Please leave by the nearest stairs and gather at the front car park.", date: "2026-11-27", tag: "Office", unread: false },
-  { id: "N-21", title: "Block A football match", body: "Block A plays Block C on Saturday at 5pm on the main pitch. Come and support.", date: "2026-11-20", tag: "Community", unread: false },
+function ama(scenario: Scenario): DbStudent {
+  switch (scenario) {
+    case "resident":
+      return person({
+        student: seedStudent(),
+        appliedAt: "2026-07-28T08:30:00Z",
+        booking: booking("BKG-2201", "A-204", 2, "confirmed", "2026-08-02T10:00:00Z", "2026-08-05"),
+        movedInAt: "2026-08-15",
+        payments: [
+          pay("PAY-8821", "2026-12-12", 120_000, "MTN MoMo"),
+          pay("PAY-8607", "2026-11-28", 120_000, "Card"),
+          pay("PAY-8115", "2026-08-20", 220_000, "MTN MoMo", LAST_PERIOD),
+          pay("PAY-7980", "2026-08-04", 200_000, "Telecel Cash", LAST_PERIOD),
+        ],
+        requests: structuredClone(amaRequests),
+        readNotices: ["N-28", "N-24", "N-21"],
+      });
+    case "awaiting_payment":
+      return person({
+        student: seedStudent(),
+        appliedAt: "2026-12-12T08:30:00Z",
+        booking: booking("BKG-2290", "A-210", 2, "awaiting_payment", "2026-12-16T10:00:00Z", "2026-12-19"),
+      });
+    case "approved_no_room":
+      return person({ student: seedStudent(), appliedAt: "2026-12-12T08:30:00Z" });
+    case "pending_review":
+      return person({
+        student: seedStudent({ status: "pending_review", studentIdDocument: "in_review" }),
+        appliedAt: "2026-12-17T08:30:00Z",
+      });
+    case "action_required":
+      return person({
+        student: seedStudent({
+          status: "action_required",
+          studentIdDocument: "rejected",
+          statusNote: "Your student ID photo is too blurry to read. Please upload a clearer photo of the front of the card.",
+        }),
+        appliedAt: "2026-12-15T08:30:00Z",
+      });
+  }
+}
+
+/* ---------- Everyone else in the hall ---------- */
+
+function others(): DbStudent[] {
+  return [
+    person({
+      student: other("stu_02", "Efua Mensah", "10911223", "BA Economics", "Level 300"),
+      booking: booking("BKG-2188", "A-204", 1, "confirmed", "2026-07-30T11:00:00Z", "2026-08-02"),
+      movedInAt: "2026-08-14",
+      payments: [pay("PAY-8790", "2026-12-08", 300_000, "Telecel Cash")],
+      requests: [
+        {
+          id: "REQ-112",
+          title: "Window latch is broken",
+          category: "Furniture",
+          details: "The window won't close at night and rain comes in.",
+          urgent: true,
+          status: "open",
+          createdAt: "2026-12-16T21:05:00Z",
+          hasPhoto: true,
+          studentConfirmed: false,
+          updates: [received("2026-12-16T21:05:00Z")],
+        },
+      ],
+      readNotices: ["N-31", "N-30", "N-28"],
+    }),
+    person({
+      student: other("stu_03", "Kwesi Appiah", "10876543", "BSc Computer Science", "Level 400"),
+      booking: booking("BKG-2150", "D-118", 1, "confirmed", "2026-07-25T09:00:00Z", "2026-07-28"),
+      movedInAt: "2026-08-12",
+      payments: [pay("PAY-8650", "2026-11-30", 810_000, "Card")],
+      requests: [
+        {
+          id: "REQ-108",
+          title: "Wi-Fi keeps dropping",
+          category: "Internet",
+          details: "Drops every few minutes in the evening.",
+          urgent: false,
+          status: "in_progress",
+          createdAt: "2026-12-12T19:30:00Z",
+          assignee: "Selasi",
+          hasPhoto: false,
+          studentConfirmed: false,
+          updates: [
+            received("2026-12-12T19:30:00Z"),
+            { at: "2026-12-13T09:15:00Z", text: "Assigned to Selasi (Internet).", by: "office" },
+          ],
+        },
+      ],
+      readNotices: ["N-31", "N-30", "N-28", "N-24", "N-21"],
+    }),
+    person({
+      student: other("stu_04", "Abena Owusu", "10933418", "BSc Nursing", "Level 200"),
+      booking: booking("BKG-2210", "A-210", 1, "confirmed", "2026-08-03T10:00:00Z", "2026-08-06"),
+      movedInAt: "2026-08-16",
+      payments: [pay("PAY-8120", "2026-08-21", 440_000, "MTN MoMo", LAST_PERIOD)],
+      readNotices: ["N-24"],
+    }),
+    person({
+      student: other("stu_05", "Kwabena Darko", "10945870", "BA History", "Level 100"),
+      booking: booking("BKG-2236", "C-305", 1, "confirmed", "2026-08-08T10:00:00Z", "2026-08-11"),
+      movedInAt: "2026-08-18",
+      payments: [pay("PAY-8702", "2026-12-02", 150_000, "AT Money")],
+      readNotices: ["N-30"],
+    }),
+    person({
+      student: other("stu_06", "Nana Adjei", "10950112", "BSc Agriculture", "Level 100"),
+      appliedAt: "2026-12-14T15:00:00Z",
+      booking: booking("BKG-2295", "C-305", 3, "awaiting_payment", "2026-12-17T13:00:00Z", "2026-12-20"),
+    }),
+    person({
+      student: other("stu_07", "Kojo Mensah", "10962001", "BSc Physics", "Level 200", {
+        status: "pending_review",
+        studentIdDocument: "in_review",
+      }),
+      appliedAt: "2026-12-18T10:20:00Z",
+    }),
+    person({
+      student: other("stu_08", "Esi Quansah", "10963355", "BA French", "Level 100", {
+        status: "pending_review",
+        studentIdDocument: "in_review",
+        emergencyContact: { name: "Grace Quansah", relationship: "Mother", phone: "0201112222" },
+      }),
+      appliedAt: "2026-12-19T08:05:00Z",
+    }),
+    person({
+      student: other("stu_09", "Fiifi Arthur", "10958742", "BSc Geography", "Level 300", {
+        status: "action_required",
+        studentIdDocument: "rejected",
+        statusNote: "The student ID you uploaded has expired. Please upload your current card.",
+      }),
+      appliedAt: "2026-12-11T12:40:00Z",
+    }),
+    person({
+      student: other("stu_10", "Adwoa Sarpong", "10940036", "BSc Business Administration", "Level 200"),
+      appliedAt: "2026-12-09T16:10:00Z",
+    }),
+  ];
+}
+
+const notices: DbNotice[] = [
+  { id: "N-31", title: "Water off in Block A on Friday", body: "Water will be off from 9am to 1pm while the tanks are cleaned. Please store some water the night before.", date: "2026-12-14", tag: "Maintenance" },
+  { id: "N-30", title: "Second semester fees", body: "Fees for the second semester are due by 15 January. You can pay in parts from your dashboard.", date: "2026-12-11", tag: "Office" },
+  { id: "N-28", title: "Quiet hours during exams", body: "Quiet hours run from 8pm to 7am until exams end. Thank you for keeping the floors calm.", date: "2026-12-05", tag: "Community" },
+  { id: "N-24", title: "Fire drill on Wednesday", body: "There will be a short fire drill at 4pm. Please leave by the nearest stairs and gather at the front car park.", date: "2026-11-27", tag: "Office" },
+  { id: "N-21", title: "Block A football match", body: "Block A plays Block C on Saturday at 5pm on the main pitch. Come and support.", date: "2026-11-20", tag: "Community" },
 ];
 
-/* ---------- Scenarios: preview every state of the dashboard ---------- */
+/* ---------- Scenarios: preview every state of the student dashboard ---------- */
 
 export const SCENARIOS = {
   resident: "Resident (has a room)",
@@ -188,82 +361,15 @@ export const SCENARIOS = {
 } as const;
 export type Scenario = keyof typeof SCENARIOS;
 
-export type MockState = DashboardSnapshot & { rooms: RoomListing[] };
-
-export function seedState(scenario: Scenario): MockState {
-  const rooms = seedRooms();
-  const a204 = rooms.find((r) => r.id === "A-204")!;
-  const base = { hall, notices: structuredClone(notices), rooms };
-
-  switch (scenario) {
-    case "resident":
-      return {
-        ...base,
-        student: seedStudent(),
-        booking: {
-          id: "BKG-2201",
-          roomId: "A-204",
-          bedId: "A-204-b2",
-          bedLabel: "Bed 2",
-          period: CURRENT_PERIOD,
-          status: "confirmed",
-          createdAt: "2026-08-02T10:00:00Z",
-          holdUntil: "2026-08-05",
-          deposit: BOOKING_DEPOSIT,
-        } satisfies Booking,
-        room: assignmentFor(a204, "Bed 2", "2026-08-15"),
-        billing: billingFor(a204),
-        payments: structuredClone(residentPayments),
-        requests: structuredClone(residentRequests),
-      };
-    case "awaiting_payment": {
-      const listing = rooms.find((r) => r.id === "A-210")!;
-      listing.beds[1].available = false;
-      return {
-        ...base,
-        student: seedStudent(),
-        booking: {
-          id: "BKG-2290",
-          roomId: listing.id,
-          bedId: listing.beds[1].id,
-          bedLabel: listing.beds[1].label,
-          period: CURRENT_PERIOD,
-          status: "awaiting_payment",
-          createdAt: "2026-12-16T10:00:00Z",
-          holdUntil: "2026-12-19",
-          deposit: BOOKING_DEPOSIT,
-        },
-        room: null,
-        billing: billingFor(listing),
-        payments: [],
-        requests: [],
-      };
-    }
-    case "approved_no_room":
-      return { ...base, student: seedStudent(), booking: null, room: null, billing: null, payments: [], requests: [] };
-    case "pending_review":
-      return {
-        ...base,
-        student: seedStudent({ status: "pending_review", studentIdDocument: "in_review" }),
-        booking: null,
-        room: null,
-        billing: null,
-        payments: [],
-        requests: [],
-      };
-    case "action_required":
-      return {
-        ...base,
-        student: seedStudent({
-          status: "action_required",
-          studentIdDocument: "rejected",
-          statusNote: "Your student ID photo is too blurry to read. Please upload a clearer photo of the front of the card.",
-        }),
-        booking: null,
-        room: null,
-        billing: null,
-        payments: [],
-        requests: [],
-      };
-  }
+export function seedDb(scenario: Scenario): MockDb {
+  return {
+    period: CURRENT_PERIOD,
+    dueDate: FEES_DUE,
+    hall: structuredClone(hall),
+    staff: structuredClone(staff),
+    rooms: seedRooms(),
+    students: [ama(scenario), ...others()],
+    notices: structuredClone(notices),
+    currentStudentId: AMA_ID,
+  };
 }
