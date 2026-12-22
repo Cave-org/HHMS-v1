@@ -1,65 +1,205 @@
-import { CreditCard } from "lucide-react";
+import type { ReactNode } from "react";
+import Image from "next/image";
+import { BedSingle, Check, Download, Wrench } from "lucide-react";
+import Photo from "./Photo";
+import { unsplash } from "./unsplash";
 
-function ReservePreview() {
+/*
+ * Three slices of the real app, shown the way they look in the dashboard:
+ * same steps, names and amounts as the sample data. Each slice is cropped by
+ * the bottom of its panel, like a product screenshot.
+ */
+
+/** The white app surface each slice sits on. */
+const appSurface =
+  "rounded-t-2xl bg-white shadow-[0_0_0_1px_rgb(23_23_23/0.06),0_24px_48px_-24px_rgb(23_23_23/0.22)]";
+
+function Panel({
+  title,
+  text,
+  className = "",
+  stretch = false,
+  children,
+}: {
+  title: string;
+  text: string;
+  className?: string;
+  /** Let the slice grow to fill the panel's height instead of sitting at the bottom. */
+  stretch?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="w-52 rounded-3xl bg-white p-4 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)]">
-      <p className="text-xs text-muted">Step 2 of 3</p>
-      <div className="mt-2 flex gap-1" aria-hidden="true">
-        <span className="h-1 flex-1 rounded-full bg-brand" />
-        <span className="h-1 flex-1 rounded-full bg-brand" />
-        <span className="h-1 flex-1 rounded-full bg-ice" />
+    <li className={`flex flex-col overflow-hidden rounded-3xl border border-line bg-mist ${className}`}>
+      <div className="px-7 pt-7 sm:px-8 sm:pt-8">
+        <h3 className="text-lg font-medium tracking-[-0.01em] text-ink">{title}</h3>
+        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted">{text}</p>
       </div>
-      <p className="mt-4 text-sm font-medium text-ink">Room A-204</p>
-      <p className="text-xs text-muted">Move in on 14 September</p>
-      <span className="mt-4 block rounded-full bg-brand py-2 text-center text-xs font-medium text-white">
-        Continue
-      </span>
-    </div>
+      {/* Decorative: a picture of the app, not something to use. */}
+      <div aria-hidden="true" className={`mt-8 flex flex-1 px-5 sm:px-8 ${stretch ? "items-stretch" : "items-end"}`}>
+        {children}
+      </div>
+    </li>
   );
 }
 
-function PayPreview() {
-  return (
-    <div className="w-56 rounded-3xl bg-white p-2 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)]">
-      <div className="flex items-center gap-3 rounded-2xl border-2 border-brand px-3 py-2.5">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ffcc00] text-xs font-bold text-ink">
-          M
-        </span>
-        <span>
-          <span className="block text-sm font-medium text-ink">MTN MoMo</span>
-          <span className="block text-xs text-muted">024 000 0000</span>
-        </span>
-      </div>
-      <div className="mt-1 flex items-center gap-3 px-3 py-2.5">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sky text-brand">
-          <CreditCard size={14} aria-hidden="true" />
-        </span>
-        <span className="text-sm text-ink">Card</span>
-      </div>
-    </div>
-  );
-}
+/* ---------- Booking: step 2 of the real flow (room, bed, confirm) ---------- */
 
-function RepairPreview() {
-  const steps = [
-    { label: "Received", done: true },
-    { label: "Assigned to Yaw", done: true },
-    { label: "Fixed", done: false },
-  ];
+function BookingSlice() {
+  const steps = ["Room", "Bed", "Confirm"];
   return (
-    <div className="w-52 rounded-3xl bg-white p-4 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)]">
-      <p className="text-sm font-medium text-ink">Leaking tap</p>
-      <p className="text-xs text-muted">Room A-204</p>
-      <ol className="mt-3 space-y-2">
-        {steps.map((s) => (
-          <li key={s.label} className="flex items-center gap-2 text-xs">
+    <div className={`${appSurface} flex w-full select-none flex-col`}>
+      <div className="flex items-center gap-4 border-b border-line px-5 py-3.5 text-xs">
+        {steps.map((s, i) => (
+          <span key={s} className={`flex items-center gap-2 ${i <= 1 ? "text-ink" : "text-faded"}`}>
             <span
-              className={`h-2 w-2 rounded-full ${
-                s.done ? "bg-brand" : "border border-faded bg-white"
+              className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold ${
+                i === 0 ? "bg-brand text-white" : i === 1 ? "border border-brand text-brand" : "border border-line"
               }`}
-              aria-hidden="true"
+            >
+              {i === 0 ? <Check size={11} strokeWidth={3} /> : i + 1}
+            </span>
+            {s}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <div className="relative min-h-44 flex-1 overflow-hidden rounded-xl bg-gradient-to-br from-ice via-sky to-white sm:min-h-56">
+          <Photo
+            src={unsplash("photo-1648668425549-84b695d2ec2a", 900)}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <span className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 to-transparent" />
+          <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-3 text-white">
+            <div>
+              <p className="text-sm font-medium">Room A-210, Block A</p>
+              <p className="text-xs text-white/80">2-in-a-room, ensuite, Wi-Fi</p>
+            </div>
+            <p className="text-right text-sm font-medium tabular-nums">
+              GH₵ 3,800
+              <span className="block text-[11px] font-normal text-white/80">per semester</span>
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-medium text-ink">Choose your bed</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl border border-line bg-[repeating-linear-gradient(135deg,#f5f5f5_0_4px,#fff_4px_8px)] p-3">
+              <BedSingle size={16} className="text-faded" />
+              <p className="mt-2 text-xs font-medium text-faded">Bed 1</p>
+              <p className="text-[11px] text-faded">Taken</p>
+            </div>
+            <div className="relative rounded-xl border border-brand bg-brand/[0.04] p-3 ring-[3px] ring-brand/15">
+              <span className="absolute right-2.5 top-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-white">
+                <Check size={10} strokeWidth={3} />
+              </span>
+              <BedSingle size={16} className="text-brand" />
+              <p className="mt-2 text-xs font-medium text-ink">Bed 2</p>
+              <p className="text-[11px] text-brand">Free</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-xl bg-sky px-3.5 py-3">
+          <p className="flex-1 text-[11px] leading-snug text-brand-deep">
+            We hold Bed 2 for you for 3 days while you pay the GH₵ 1,000 deposit.
+          </p>
+          <span className="shrink-0 rounded-full bg-brand px-4 py-2 text-xs font-medium text-white">Continue</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Payments: paid in parts, with methods and receipts ---------- */
+
+const payments = [
+  { label: "Deposit", method: "MTN MoMo", logo: "/images/payments/mtn.png", amount: "GH₵ 1,000", status: "paid" },
+  { label: "Part payment", method: "Telecel Cash", logo: "/images/payments/telecel.png", amount: "GH₵ 1,500", status: "paid" },
+  { label: "Part payment", method: "AT Money", logo: "/images/payments/at.png", amount: "GH₵ 800", status: "waiting" },
+] as const;
+
+function PaymentsSlice() {
+  return (
+    <div className={`${appSurface} w-full max-w-[440px] select-none p-5`}>
+      <div className="flex items-baseline justify-between">
+        <p className="text-xs text-muted">Second semester fees</p>
+        <p className="text-xs text-muted tabular-nums">due 15 Jan</p>
+      </div>
+      <p className="mt-1 text-xl font-semibold tracking-[-0.02em] tabular-nums text-ink">
+        GH₵ 2,500 <span className="text-sm font-normal text-muted">of GH₵ 4,400 paid</span>
+      </p>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-100">
+        <div className="h-full w-[57%] rounded-full bg-brand" />
+      </div>
+
+      <ul className="mt-4 divide-y divide-line border-t border-line">
+        {payments.map((p) => (
+          <li key={p.method} className="flex items-center gap-3 py-3">
+            <Image src={p.logo} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-medium text-ink">{p.label}</span>
+              <span className="block text-[11px] text-muted">{p.method}</span>
+            </span>
+            <span className="text-right">
+              <span className="block text-xs font-medium tabular-nums text-ink">{p.amount}</span>
+              {p.status === "paid" ? (
+                <span className="inline-flex items-center gap-1 text-[11px] text-ok">
+                  <Download size={10} /> Receipt
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-brand">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60 motion-reduce:animate-none" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
+                  </span>
+                  Approve on your phone
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------- Repairs: the request history students see ---------- */
+
+const updates = [
+  { text: "Request received by the hall office.", when: "10 Dec, 18:40", done: true },
+  { text: "Assigned to Yaw (Plumbing).", when: "11 Dec, 10:05", done: true },
+  { text: "Waiting on a new washer, due 18 Dec.", when: "Yaw, 12 Dec", done: true },
+  { text: "Fixed", when: "", done: false },
+];
+
+function RepairsSlice() {
+  return (
+    <div className={`${appSurface} w-full max-w-[440px] select-none p-5`}>
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky text-brand">
+          <Wrench size={16} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-ink">Leaking tap in the washroom</p>
+          <p className="text-xs text-muted">Plumbing, Room A-204</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-aqua/35 px-2.5 py-0.5 text-[11px] font-medium text-ocean-ink">
+          In progress
+        </span>
+      </div>
+      <ol className="mt-5 space-y-3.5 border-l border-line pl-4">
+        {updates.map((u) => (
+          <li key={u.text} className="relative">
+            <span
+              className={`absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ring-4 ring-white ${
+                u.done ? "bg-brand" : "border border-faded bg-white"
+              }`}
             />
-            <span className={s.done ? "text-ink" : "text-faded"}>{s.label}</span>
+            <p className={`text-xs ${u.done ? "text-ink" : "text-faded"}`}>{u.text}</p>
+            {u.when && <p className="text-[11px] text-muted">{u.when}</p>}
           </li>
         ))}
       </ol>
@@ -67,42 +207,32 @@ function RepairPreview() {
   );
 }
 
-const items = [
-  {
-    title: "Reserve in three steps.",
-    text: "Pick a room, confirm your move-in date and you're done.",
-    bg: "bg-ice",
-    preview: <ReservePreview />,
-  },
-  {
-    title: "Pay the way you already do.",
-    text: "Mobile Money or card, with an instant receipt.",
-    bg: "bg-sky",
-    preview: <PayPreview />,
-  },
-  {
-    title: "Fixes you can follow.",
-    text: "Report an issue and watch it get resolved.",
-    bg: "bg-cornflower",
-    preview: <RepairPreview />,
-  },
-];
-
 export default function Highlights() {
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-24 sm:px-8 sm:pb-28">
-      <ul className="grid gap-6 md:grid-cols-3 md:gap-4">
-        {items.map((it) => (
-          <li key={it.title}>
-            <div
-              className={`flex aspect-[6/5] items-center justify-center rounded-[28px] transition-transform duration-500 ease-out hover:-translate-y-1 ${it.bg}`}
-            >
-              {it.preview}
-            </div>
-            <h3 className="mt-5 text-lg font-medium text-ink">{it.title}</h3>
-            <p className="mt-1 text-sm text-muted">{it.text}</p>
-          </li>
-        ))}
+    <section className="mx-auto max-w-7xl px-5 pb-24 sm:px-8 sm:pb-28" aria-label="What you can do">
+      <ul className="grid gap-4 md:grid-cols-12 md:grid-rows-[auto_auto]">
+        <Panel
+          title="Reserve in three steps."
+          text="Pick a room and a bed, and agree to the hall rules. We hold the bed for you while you pay the deposit."
+          className="md:col-span-7 md:row-span-2"
+          stretch
+        >
+          <BookingSlice />
+        </Panel>
+        <Panel
+          title="Pay the way you already do."
+          text="MTN MoMo, Telecel Cash, AT Money or card. Pay in parts and get a receipt for each payment."
+          className="md:col-span-5"
+        >
+          <PaymentsSlice />
+        </Panel>
+        <Panel
+          title="Fixes you can follow."
+          text="Report a problem and see who's on it, with every update in one place."
+          className="md:col-span-5"
+        >
+          <RepairsSlice />
+        </Panel>
       </ul>
     </section>
   );
