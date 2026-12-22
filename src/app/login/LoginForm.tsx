@@ -27,6 +27,7 @@ export default function LoginForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [note, setNote] = useState("");
+  const expired = params.get("expired") === "1";
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
@@ -75,6 +76,12 @@ export default function LoginForm() {
             </Link>
           </span>
         </div>
+      )}
+
+      {expired && !room && (
+        <p role="status" className="mt-6 rounded-2xl bg-sky px-4 py-3 text-sm text-brand-deep">
+          You were signed out. Log in again to carry on where you left off.
+        </p>
       )}
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>

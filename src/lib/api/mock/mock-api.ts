@@ -25,13 +25,14 @@ import {
   noticeSchema,
   notificationPreferencesSchema,
   paymentSchema,
+  registerSchema,
   reportRequestSchema,
   requestChangesSchema,
   requestUpdateSchema,
   resetPasswordSchema,
 } from "@/lib/validation/schemas";
 import { DOCUMENT_UPLOAD, PHOTO_UPLOAD, checkUpload } from "@/lib/validation/upload";
-import { ApiError, type AdminApi, type AuthApi, type StudentApi } from "../types";
+import { ApiError, type AdminApi, type AuthApi, type PublicApi, type Role, type StudentApi } from "../types";
 import {
   BOOKING_DEPOSIT,
   HOLD_DAYS,
@@ -55,15 +56,21 @@ export type MockOptions = {
   latencyMs?: number;
   /** Clock, so tests can pin dates. */
   now?: () => Date;
+  /** Who is signed in when the mock starts. Default: the student, Ama. */
+  session?: Role | null;
+  /** Told whenever someone signs in or out, so the preview can remember it. */
+  onSessionChange?: (session: Role | null) => void;
 };
 
-export type MockApis = { student: StudentApi; admin: AdminApi; auth: AuthApi };
+export type MockApis = { public: PublicApi; student: StudentApi; admin: AdminApi; auth: AuthApi };
 
 /** Passwords the mock treats as wrong, so the error states can be tried. */
 export const MOCK_WRONG_PASSWORD = "incorrect";
 export const MOCK_EXPIRED_RESET_TOKEN = "expired-reset-token-0000";
 /** In the mock, anyone signing in with an email at this domain is hall staff. */
 export const MOCK_STAFF_DOMAIN = "@harmony.example";
+/** A Mobile Money number the mock always declines, to try the failure screen. */
+export const MOCK_DECLINED_PHONE = "0249999999";
 const MAX_FAILED_LOGINS = 5;
 /** Don't nag: one payment reminder per student per day. */
 const REMINDER_GAP_MS = 24 * 60 * 60 * 1000;
@@ -74,6 +81,24 @@ export function createMockApis(options: MockOptions = {}): MockApis {
   const db: MockDb = seedDb(options.scenario ?? "resident");
   let failedLogins = 0;
   let counter = 0;
+  /** Payments waiting on the "provider": how often they've been checked, and the number charged. */
+  const pendingPayments = new Map<string, { checks: number; phone: string | null }>();
+  let session: Role | null = options.session === undefined ? "student" : options.session;
+
+  function setSession(next: Role | null) {
+    session = next;
+    options.onSessionChange?.(next);
+  }
+
+  /** Like the real server: no session, no data. */
+  function requireSignedIn() {
+    if (!session) throw new ApiError("unauthorized", "Your session has ended. Please log in again.");
+  }
+
+  function requireStaff() {
+    requireSignedIn();
+    if (session !== "staff") throw new ApiError("forbidden", "This page is for hall office staff.");
+  }
 
   const wait = () => (latencyMs > 0 ? new Promise((r) => setTimeout(r, latencyMs)) : Promise.resolve());
   const today = () => now().toISOString().slice(0, 10);
@@ -89,7 +114,10 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
   /* ---------- Shared helpers ---------- */
 
+  // MOCK ONLY: staff may open the student dashboard (as Ama) to preview it.
+  // The real server must refuse student endpoints to staff accounts.
   function me(): DbStudent {
+    requireSignedIn();
     const s = findStudent(db, db.currentStudentId);
     if (!s) throw new ApiError("unauthorized", "Please log in again.");
     return s;
@@ -123,6 +151,15 @@ export function createMockApis(options: MockOptions = {}): MockApis {
     return d.toISOString().slice(0, 10);
   }
 
+  /* ---------- Public (no sign-in) ---------- */
+
+  const publicApi: PublicApi = {
+    async listRooms() {
+      await wait();
+      return roomListings(db);
+    },
+  };
+
   /* ---------- Student side ---------- */
 
   function requireApproved(s: DbStudent) {
@@ -145,6 +182,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async listRooms() {
       await wait();
+      requireSignedIn();
       return roomListings(db);
     },
 
@@ -185,15 +223,17 @@ export function createMockApis(options: MockOptions = {}): MockApis {
       return dashboardSnapshot(db, s);
     },
 
-    async makePayment(input) {
+    async startPayment(input) {
       await wait();
       const s = me();
       requireApproved(s);
       if (!s.booking || !billingFor(db, s)) throw new ApiError("conflict", "Book a room before paying fees.");
+      if (s.payments.some((p) => p.status === "Pending")) {
+        throw new ApiError("conflict", "You have a payment waiting for approval. Finish or cancel that one first.");
+      }
       const balance = balanceOf(db, s);
       if (balance === 0) throw new ApiError("conflict", "You're already fully paid for this semester.");
-      const awaitingDeposit = s.booking.status === "awaiting_payment";
-      const minimum = awaitingDeposit ? s.booking.deposit : MIN_PART_PAYMENT;
+      const minimum = s.booking.status === "awaiting_payment" ? s.booking.deposit : MIN_PART_PAYMENT;
       const data = parse(paymentSchema({ balance, minimum }), input);
 
       const payment: Payment = {
@@ -201,16 +241,37 @@ export function createMockApis(options: MockOptions = {}): MockApis {
         date: today(),
         amount: data.amount,
         method: data.method,
-        status: "Successful",
+        status: "Pending",
         term: db.period,
       };
       s.payments = [payment, ...s.payments];
+      pendingPayments.set(payment.id, { checks: 0, phone: data.phone ?? null });
+      return structuredClone(payment);
+    },
 
-      if (awaitingDeposit) {
-        s.booking = { ...s.booking, status: "confirmed" };
-        s.movedInAt = today();
+    async checkPayment(paymentId) {
+      await wait();
+      const s = me();
+      const payment = s.payments.find((p) => p.id === paymentId);
+      if (!payment) throw new ApiError("not_found", "We couldn't find that payment.");
+      const pending = pendingPayments.get(paymentId);
+      if (payment.status === "Pending" && pending) {
+        pending.checks += 1;
+        // Stand-in for the provider: cards settle at once; Mobile Money on the
+        // second check (as if the student took a moment to enter their PIN).
+        if (pending.phone === MOCK_DECLINED_PHONE) {
+          payment.status = "Failed";
+          payment.failureReason = "The payment was declined. Check your balance and PIN, then try again.";
+        } else if (payment.method === "Card" || pending.checks >= 2) {
+          payment.status = "Successful";
+          if (s.booking?.status === "awaiting_payment") {
+            s.booking = { ...s.booking, status: "confirmed" };
+            s.movedInAt = today();
+          }
+        }
+        if (payment.status !== "Pending") pendingPayments.delete(paymentId);
       }
-      return dashboardSnapshot(db, s);
+      return { payment: structuredClone(payment), dashboard: dashboardSnapshot(db, s) };
     },
 
     async createRequest(input, photo) {
@@ -302,6 +363,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async changePassword(input) {
       await wait();
+      requireSignedIn();
       const data = parse(changePasswordSchema, input);
       if (data.current === MOCK_WRONG_PASSWORD) {
         throw new ApiError("validation", "Your current password is incorrect.");
@@ -314,11 +376,13 @@ export function createMockApis(options: MockOptions = {}): MockApis {
   const admin: AdminApi = {
     async getSnapshot() {
       await wait();
+      requireStaff();
       return adminSnapshot(db);
     },
 
     async approveStudent(studentId) {
       await wait();
+      requireStaff();
       const s = studentById(studentId);
       if (s.student.status === "approved") throw new ApiError("conflict", `${s.student.fullName} is already approved.`);
       if (s.student.studentIdDocument === "missing" || s.student.studentIdDocument === "rejected") {
@@ -330,6 +394,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async requestStudentChanges(input) {
       await wait();
+      requireStaff();
       const data = parse(requestChangesSchema, input);
       const s = studentById(data.studentId);
       if (s.student.status === "approved") {
@@ -341,6 +406,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async createRoom(input) {
       await wait();
+      requireStaff();
       const data = parse(createRoomSchema, input);
       if (findRoom(db, data.id)) throw new ApiError("conflict", `Room ${data.id} already exists.`);
       const count = data.type === "Single" ? 1 : data.type === "2-in-a-room" ? 2 : 4;
@@ -363,6 +429,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async setBedService(input) {
       await wait();
+      requireStaff();
       const data = parse(bedServiceSchema, input);
       const room = findRoom(db, data.roomId);
       const bed = room?.beds.find((b) => b.id === data.bedId);
@@ -376,6 +443,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async extendHold(input) {
       await wait();
+      requireStaff();
       const data = parse(extendHoldSchema, input);
       const { s, booking } = bookingById(data.bookingId);
       if (booking.status !== "awaiting_payment") {
@@ -388,6 +456,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async releaseBooking(bookingId) {
       await wait();
+      requireStaff();
       const { s, booking } = bookingById(bookingId);
       if (booking.status !== "awaiting_payment") {
         throw new ApiError("conflict", "This booking is paid. Moving a resident out isn't supported yet.");
@@ -398,6 +467,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async sendPaymentReminder(studentId) {
       await wait();
+      requireStaff();
       const s = studentById(studentId);
       if (balanceOf(db, s) === 0) throw new ApiError("conflict", `${s.student.fullName} has nothing left to pay.`);
       if (s.remindedAt && now().getTime() - new Date(s.remindedAt).getTime() < REMINDER_GAP_MS) {
@@ -409,6 +479,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async assignRequest(input) {
       await wait();
+      requireStaff();
       const data = parse(assignRequestSchema, input);
       const request = requestById(data.requestId);
       const member = db.staff.find((m) => m.id === data.staffId);
@@ -425,6 +496,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async updateRequest(input) {
       await wait();
+      requireStaff();
       const data = parse(requestUpdateSchema, input);
       const request = requestById(data.requestId);
       if (request.status === "resolved" || request.status === "cancelled") {
@@ -440,6 +512,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async createNotice(input) {
       await wait();
+      requireStaff();
       const data = parse(noticeSchema, input);
       db.notices.unshift({ id: newId("N"), date: today(), ...data });
       return adminSnapshot(db);
@@ -447,6 +520,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async deleteNotice(noticeId) {
       await wait();
+      requireStaff();
       const before = db.notices.length;
       db.notices = db.notices.filter((n) => n.id !== noticeId);
       if (db.notices.length === before) throw new ApiError("not_found", "That notice was already removed.");
@@ -458,6 +532,43 @@ export function createMockApis(options: MockOptions = {}): MockApis {
   /* ---------- Sign-in ---------- */
 
   const auth: AuthApi = {
+    async register(input, document) {
+      await wait();
+      const data = parse(registerSchema, input);
+      const problem = checkUpload(document, DOCUMENT_UPLOAD);
+      if (problem) throw new ApiError("validation", problem);
+      const reference = `HHMS-${String(4000 + ++counter)}`;
+      const taken = db.students.some((s) => s.student.email === data.email || s.student.studentId === data.studentId);
+      // Same answer either way, so nobody can test which emails have accounts.
+      if (taken) return { reference };
+      const id = `stu_${String(db.students.length + 1).padStart(2, "0")}_${counter}`;
+      db.students.push({
+        student: {
+          id,
+          firstName: data.fullName.split(/\s+/)[0],
+          fullName: data.fullName,
+          studentId: data.studentId,
+          programme: data.programme,
+          level: data.level,
+          school: data.institution,
+          email: data.email,
+          phone: data.phone,
+          status: "pending_review",
+          studentIdDocument: "in_review",
+          emergencyContact: null,
+          notifications: { email: true, sms: true },
+        },
+        appliedAt: timestamp(),
+        booking: null,
+        movedInAt: null,
+        payments: [],
+        requests: [],
+        readNotices: [],
+        remindedAt: null,
+      });
+      return { reference };
+    },
+
     async login(input) {
       await wait();
       if (failedLogins >= MAX_FAILED_LOGINS) {
@@ -470,7 +581,16 @@ export function createMockApis(options: MockOptions = {}): MockApis {
         throw new ApiError("unauthorized", "That email and password don't match. Try again.");
       }
       failedLogins = 0;
-      return { role: data.identifier.endsWith(MOCK_STAFF_DOMAIN) ? "staff" : "student" };
+      const role: Role = data.identifier.endsWith(MOCK_STAFF_DOMAIN) ? "staff" : "student";
+      setSession(role);
+      return { role };
+    },
+
+    async getSession() {
+      await wait();
+      if (!session) return null;
+      const name = session === "staff" ? db.hall.office.warden : (findStudent(db, db.currentStudentId)?.student.fullName ?? "Student");
+      return { role: session, name };
     },
 
     async requestPasswordReset(input) {
@@ -489,8 +609,9 @@ export function createMockApis(options: MockOptions = {}): MockApis {
 
     async logout() {
       await wait();
+      setSession(null);
     },
   };
 
-  return { student, admin, auth };
+  return { public: publicApi, student, admin, auth };
 }

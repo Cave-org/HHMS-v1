@@ -21,7 +21,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { errorMessage, studentApi } from "@/lib/api";
+import { ApiError, errorMessage, studentApi } from "@/lib/api";
 import type {
   DashboardSnapshot,
   MaintenanceRequest,
@@ -68,7 +68,10 @@ type Store = {
 
   /* Actions: they throw on failure so forms can show the message in place. */
   listRooms: () => Promise<RoomListing[]>;
-  pay: (input: PaymentInput) => Promise<Payment>;
+  /** Starts a payment; it stays "Pending" until `checkPayment` says otherwise. */
+  startPayment: (input: PaymentInput) => Promise<Payment>;
+  /** Asks for the payment's latest status and refreshes the dashboard with it. */
+  checkPayment: (paymentId: string) => Promise<Payment>;
   book: (input: BookingInput) => Promise<void>;
   cancelBooking: () => Promise<void>;
   reportProblem: (input: ReportRequestInput, photo: File | null) => Promise<MaintenanceRequest>;
@@ -120,6 +123,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       })
       .catch((err: unknown) => {
         if (id !== loadId.current) return;
+        // Session ended: keep showing the loading state while we go to the log-in page.
+        if (err instanceof ApiError && err.code === "unauthorized") return;
         setLoadError(errorMessage(err));
         setStatus("error");
       });
@@ -201,10 +206,15 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       },
 
       listRooms: () => studentApi().listRooms(),
-      pay: async (input) => {
-        const snapshot = await studentApi().makePayment(input);
-        setData(snapshot);
-        return snapshot.payments[0];
+      startPayment: async (input) => {
+        const payment = await studentApi().startPayment(input);
+        update((d) => ({ ...d, payments: [payment, ...d.payments] }));
+        return payment;
+      },
+      checkPayment: async (paymentId) => {
+        const { payment, dashboard } = await studentApi().checkPayment(paymentId);
+        setData(dashboard);
+        return payment;
       },
       book: async (input) => {
         setData(await studentApi().createBooking(input));

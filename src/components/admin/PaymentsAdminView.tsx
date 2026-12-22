@@ -156,7 +156,24 @@ export default function PaymentsAdminView() {
                     <td className={`${table.td} font-medium`}>{p.student.name}</td>
                     <td className={`${table.td} text-neutral-600`}>{p.method}</td>
                     <td className={`${table.td} text-neutral-600`}>{formatDate(p.date)}</td>
-                    <td className={`${table.td} text-right font-medium tabular-nums`}>{formatCedis(p.amount)}</td>
+                    <td className={`${table.td} text-right tabular-nums`}>
+                      <span
+                        className={
+                          p.status === "Successful"
+                            ? "font-medium"
+                            : p.status === "Failed"
+                              ? "text-neutral-400 line-through decoration-neutral-300"
+                              : "text-neutral-500"
+                        }
+                      >
+                        {formatCedis(p.amount)}
+                      </span>
+                      {p.status !== "Successful" && (
+                        <span className={`block text-xs ${p.status === "Failed" ? "text-danger" : "text-ocean"}`}>
+                          {p.status === "Failed" ? "Didn't go through" : "Waiting for approval"}
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

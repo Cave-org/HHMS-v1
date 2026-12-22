@@ -40,6 +40,35 @@ export const resetPasswordSchema = z
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "The passwords don't match." });
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
+/* ---------- Sign-up ---------- */
+
+export const SIGNUP_LEVELS = ["Level 100", "Level 200", "Level 300", "Level 400", "Postgraduate"] as const;
+
+/**
+ * A new student's application. The sign-up form checks each step as you go;
+ * this is the whole thing, as the server must check it. The document (student
+ * ID card or admission letter) is sent alongside and checked with `checkUpload`.
+ */
+export const registerSchema = z.object({
+  fullName: text({ min: 3, max: 80, label: "your full name" }).refine(
+    (v) => v.split(/\s+/).length >= 2,
+    "Enter your first and last name.",
+  ),
+  email,
+  phone: ghanaPhone,
+  password: newPassword,
+  /** "current": enrolled now. "admitted": has an admission letter, starting soon. */
+  status: z.enum(["current", "admitted"], "Choose the option that describes you."),
+  institution: text({ min: 2, max: 120, label: "your school" }),
+  /** Student ID, or the admission letter's reference number. */
+  studentId: text({ min: 5, max: 30, label: "your student ID" }),
+  programme: text({ min: 2, max: 80, label: "your programme" }),
+  level: z.enum(SIGNUP_LEVELS, "Choose your level."),
+  completionYear: z.string().regex(/^20\d{2}$/, "Choose your expected completion year."),
+  confirm: z.literal(true, "Confirm that your details are correct."),
+});
+export type RegisterInput = z.infer<typeof registerSchema>;
+
 /* ---------- Payments ---------- */
 
 export const PAYMENT_METHODS = ["MTN MoMo", "Telecel Cash", "AT Money", "Card"] as const;

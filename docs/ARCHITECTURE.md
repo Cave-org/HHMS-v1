@@ -85,7 +85,10 @@ and every change returns a fresh `AdminSnapshot`.
 
 ### Connecting the real backend
 
-1. Create `src/lib/api/http/` implementing `StudentApi`, `AdminApi` and `AuthApi`:
+Every endpoint, with inputs, outputs and errors, is listed in [`API.md`](API.md).
+
+1. Create `src/lib/api/http/` implementing `PublicApi`, `StudentApi`, `AdminApi` and `AuthApi`
+   as plain objects of async functions (the session watcher in `index.ts` wraps each one):
    - send `credentials: "include"` so the session cookie goes with each request;
    - parse **every response** with a zod schema before trusting it;
    - map status codes to `ApiError` codes (401 → `unauthorized`,
@@ -103,11 +106,19 @@ In development, a yellow **Dev preview** box in the dashboard switches the
 mock between: resident, booked but deposit unpaid, approved with no room,
 waiting for approval, and needs a new document. It never appears in production.
 
+The preview remembers who is signed in (in the browser's local storage, key
+`hhms.mockSession`), so a reload keeps you signed in. With nobody stored, it
+starts signed in as the student, Ama. Sample data itself resets on reload.
+
 Mock-only test inputs:
 
 | To see… | Do this |
 |---|---|
-| The hall office | Log in as **Staff** with `office@harmony.example` and any password, or open `/admin` |
+| The hall office | Log in as **Staff** with `office@harmony.example` and any password |
+| The "staff only" screen | Log in as a student, then open `/admin` |
+| An expired session | Log out, then open `/dashboard` directly: you're sent to log in and brought back |
+| A payment waiting for approval | Pay with Mobile Money: it settles after a few seconds |
+| A declined payment | Pay with Mobile Money using the number `0249999999` |
 | Wrong password / rate limiting | Log in with the password `incorrect` (6 times to hit the limit) |
 | Expired reset link | Open `/reset-password?token=expired-reset-token-0000` |
 | Valid reset link | Open `/reset-password?token=abcdefghijklmnopqrstuvwxyz` |

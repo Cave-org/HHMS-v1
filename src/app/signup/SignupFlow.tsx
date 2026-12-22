@@ -22,7 +22,9 @@ import {
 import { ChoiceCards, FieldError, PasswordField, SelectField, TextField } from "@/components/forms/fields";
 import BackHomeLink from "@/components/nav/BackHomeLink";
 import type { ZodType } from "zod";
+import { authApi, errorMessage } from "@/lib/api";
 import { email as emailRule, ghanaPhone, newPassword } from "@/lib/validation/common";
+import { SIGNUP_LEVELS, registerSchema } from "@/lib/validation/schemas";
 import { DOCUMENT_UPLOAD, checkUpload } from "@/lib/validation/upload";
 
 /* ---------- Data ---------- */
@@ -79,9 +81,7 @@ const institutions = [
   "Pentecost University",
 ].map((i) => ({ value: i, label: i }));
 
-const levels = ["Level 100", "Level 200", "Level 300", "Level 400", "Postgraduate"].map(
-  (l) => ({ value: l, label: l }),
-);
+const levels = SIGNUP_LEVELS.map((l) => ({ value: l, label: l }));
 
 const years = Array.from({ length: 7 }, (_, i) => String(2026 + i)).map((y) => ({
   value: y,
@@ -246,6 +246,7 @@ export default function SignupFlow() {
   const [dragging, setDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -283,13 +284,27 @@ export default function SignupFlow() {
   }
 
   async function submit() {
+    setSubmitError("");
+    // Check the whole application with the same rules the server uses.
+    const result = registerSchema.safeParse({
+      ...form,
+      institution: form.institution === "Other" ? form.otherInstitution : form.institution,
+    });
+    if (!result.success || !form.document) {
+      setSubmitError(
+        result.success ? "Upload your document before sending." : (result.error.issues[0]?.message ?? "Check your details."),
+      );
+      return;
+    }
     setSubmitting(true);
-    // TODO(backend): add `register()` to AuthApi (src/lib/api/types.ts) and call it here
-    // with the form data and document. The server must re-check every field and the file.
-    await new Promise((r) => setTimeout(r, 1200));
-    setReference(`HHMS-${Math.random().toString(36).slice(2, 8).toUpperCase()}`);
+    try {
+      const { reference: ref } = await authApi().register(result.data, form.document);
+      setReference(ref);
+      topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      setSubmitError(errorMessage(err));
+    }
     setSubmitting(false);
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function acceptFile(file: File | undefined) {
@@ -709,6 +724,12 @@ export default function SignupFlow() {
             </>
           )}
         </div>
+
+        {submitError && (
+          <p role="alert" className="mt-6 rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
+            {submitError}
+          </p>
+        )}
 
         {/* Navigation */}
         <div className="mt-8 flex items-center gap-3">

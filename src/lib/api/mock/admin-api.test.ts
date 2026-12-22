@@ -5,7 +5,7 @@ import type { Scenario } from "./seed";
 
 const fixedNow = () => new Date("2026-12-21T12:00:00Z");
 const make = (scenario: Scenario = "resident") =>
-  createMockApis({ scenario, latencyMs: 0, now: fixedNow });
+  createMockApis({ scenario, latencyMs: 0, now: fixedNow, session: "staff" });
 
 async function expectApiError(promise: Promise<unknown>, code: ApiError["code"]) {
   await expect(promise).rejects.toBeInstanceOf(ApiError);
@@ -61,6 +61,14 @@ describe("applications", () => {
   it("rejects a note that's too short", async () => {
     const { admin } = make("pending_review");
     await expectApiError(admin.requestStudentChanges({ studentId: "stu_01", note: "no" }), "validation");
+  });
+});
+
+describe("public rooms", () => {
+  it("lists every room with free beds and no names", async () => {
+    const rooms = await make().public.listRooms();
+    expect(rooms).toHaveLength(9);
+    expect(JSON.stringify(rooms)).not.toContain("Efua");
   });
 });
 
@@ -163,6 +171,62 @@ describe("notices", () => {
     expect((await admin.getSnapshot()).notices[0].readCount).toBe(1);
     await admin.deleteNotice(posted.id);
     expect((await student.getDashboard()).notices.some((n) => n.id === posted.id)).toBe(false);
+  });
+});
+
+describe("sessions", () => {
+  it("keeps students out of the office and everyone out once signed out", async () => {
+    const asStudent = createMockApis({ latencyMs: 0, now: fixedNow, session: "student" });
+    await expectApiError(asStudent.admin.getSnapshot(), "forbidden");
+    await expect(asStudent.auth.getSession()).resolves.toEqual({ role: "student", name: "Ama Serwaa Boateng" });
+    await asStudent.auth.logout();
+    await expect(asStudent.auth.getSession()).resolves.toBeNull();
+    await expectApiError(asStudent.student.getDashboard(), "unauthorized");
+    await expectApiError(asStudent.admin.getSnapshot(), "unauthorized");
+  });
+
+  it("signing in as staff opens the office", async () => {
+    const apis = createMockApis({ latencyMs: 0, now: fixedNow, session: null });
+    await apis.auth.login({ identifier: "office@harmony.example", password: "x" });
+    await expect(apis.admin.getSnapshot()).resolves.toBeTruthy();
+  });
+});
+
+describe("sign-up", () => {
+  const application = {
+    fullName: "Yaa Asantewaa",
+    email: "yaa@example.com",
+    phone: "024 123 4567",
+    password: "harmony2027",
+    status: "current" as const,
+    institution: "University of Ghana",
+    studentId: "10977777",
+    programme: "BSc Biology",
+    level: "Level 100" as const,
+    completionYear: "2030",
+    confirm: true as const,
+  };
+  const card = () => new File(["x"], "card.jpg", { type: "image/jpeg" });
+
+  it("puts a new application in the office's review list", async () => {
+    const { auth, admin } = make();
+    const { reference } = await auth.register(application, card());
+    expect(reference).toMatch(/^HHMS-\d+$/);
+    const yaa = (await admin.getSnapshot()).students.find((s) => s.fullName === "Yaa Asantewaa")!;
+    expect(yaa.status).toBe("pending_review");
+    expect(yaa.phone).toBe("0241234567");
+  });
+
+  it("answers the same way for an email that's already registered", async () => {
+    const { auth, admin } = make();
+    await expect(auth.register({ ...application, email: "ama@example.com" }, card())).resolves.toHaveProperty("reference");
+    expect((await admin.getSnapshot()).students).toHaveLength(10);
+  });
+
+  it("checks the document and the details", async () => {
+    const { auth } = make();
+    await expectApiError(auth.register(application, new File(["x"], "virus.exe", { type: "application/x-msdownload" })), "validation");
+    await expectApiError(auth.register({ ...application, fullName: "Yaa" }, card()), "validation");
   });
 });
 
