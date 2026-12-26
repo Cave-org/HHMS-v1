@@ -80,6 +80,9 @@ Rooms with which beds are free. **No names or booking details**: this is public.
 | PUT | `/me/notifications` | `{ email: boolean, sms: boolean }` | `Student` |
 | POST | `/me/student-id` | form-data: `file` | `Student` |
 | POST | `/me/password` | `{ current, password, confirm }` | nothing |
+| POST | `/me/vacation-stays` | `{ startDate, endDate, reason, details? }` | `DashboardSnapshot` |
+| POST | `/me/vacation-stays/:id/cancel` | | `DashboardSnapshot` |
+| POST | `/me/vacation-stays/:id/payments` | `{ method, phone? }` | `Payment` (status `Pending`) |
 
 Rules the server must enforce:
 
@@ -102,6 +105,16 @@ Rules the server must enforce:
 - **Requests:** only students who live in a room (403). A student can cancel a
   request only while it's `open` and nobody is assigned (409), and can confirm or
   reopen only a `resolved` one.
+- **Vacation stays:** only students living in the hall this semester (403), in
+  their own bed. One active stay at a time (409; declined and cancelled ones
+  don't count). Dates must fall inside the vacation period (422). The fee is
+  whole weeks at the weekly rate plus leftover nights at the daily rate, with
+  the leftover nights never costing more than one more week (the same
+  `vacationFee()` the screens use, in `src/lib/vacation.ts`). Students can
+  cancel while `requested` or `accepted`. A vacation payment is for the whole
+  fee, is checked with `GET /me/payments/:id` like any other, marks the stay
+  `paid` when it succeeds, and does **not** count towards semester fees (its
+  `term` is the vacation's name and it carries `vacationStayId`).
 - **Uploads:** photos are JPG, PNG or WebP up to 5 MB; documents are JPG, PNG or
   PDF up to 8 MB. Check the real file contents, not just the name. Store them
   privately, and serve them only to the student and staff.
@@ -125,6 +138,11 @@ returns the whole `AdminSnapshot`, so all office screens stay in step.
 | POST | `/admin/requests/:id/updates` | `{ status: "in_progress" \| "resolved", note? }` | `AdminSnapshot` |
 | POST | `/admin/notices` | `{ title, body, tag }` | `AdminSnapshot` |
 | DELETE | `/admin/notices/:id` | | `AdminSnapshot` |
+| POST | `/admin/vacation-stays/:id/accept` | `{ startDate?, endDate?, note? }` | `AdminSnapshot` |
+| POST | `/admin/vacation-stays/:id/decline` | `{ reason }` (6 to 300 characters) | `AdminSnapshot` |
+| POST | `/admin/vacation-stays/:id/cancel` | `{ reason }` (6 to 300 characters) | `AdminSnapshot` |
+| POST | `/admin/vacation-stays/:id/check-in` | | `AdminSnapshot` |
+| POST | `/admin/vacation-stays/:id/check-out` | | `AdminSnapshot` |
 
 Rules the server must enforce:
 
@@ -144,6 +162,12 @@ Rules the server must enforce:
 - **Update:** someone must be assigned first (409). Marking it `resolved` needs
   a note of at least 4 characters (422).
 - **Notices:** a new notice is unread for every student. Deleting one removes it everywhere.
+- **Vacation stays** move `requested` → `accepted` or `declined` → `paid` →
+  `checked_in` → `checked_out`, one step at a time (409 otherwise). Accepting
+  may change both dates (or neither), inside the vacation period; then keep the
+  original dates in `requestedDates` and work the fee out again. Declining and
+  cancelling need a reason the student sees. Cancelling works on `accepted` or
+  `paid` stays only; a paid one needs a refund, so tell the office.
 
 ## Data shapes
 
@@ -153,7 +177,12 @@ All types are in `src/lib/domain/types.ts` (student side) and
 - `DashboardSnapshot`: `{ student, booking, room, billing, payments, requests, notices, hall }`
 - `AdminSnapshot`: `{ period, dueDate, students, rooms, bookings, payments, requests, notices, staff, hall }`
 - `RoomListing`: `{ id, block, floor, type, amenities, pricePerSemester, photo?, photoAlt?, beds: [{ id, label, available }] }`
-- `Payment`: `{ id, date, amount, method, status: "Successful" | "Pending" | "Failed", term, failureReason? }`
+- `Payment`: `{ id, date, amount, method, status: "Successful" | "Pending" | "Failed", term, failureReason?, vacationStayId? }`
+- `VacationPeriod`: `{ name, opens, closes, dailyRate, weeklyRate }` (in both snapshots as `vacation`, or `null` when closed)
+- `VacationStay`: `{ id, roomId, bedLabel, startDate, endDate, reason, status, requestedAt, fee: { nights, weeks, days, total }, officeNote?, requestedDates?, updates[] }`
+
+The vacation rates in the sample data (GH₵ 60 a night, GH₵ 350 a week) are
+placeholders: the hall office should be able to set them.
 
 ### Known limits to agree on
 

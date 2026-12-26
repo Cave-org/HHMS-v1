@@ -26,6 +26,8 @@ import type {
   RoomAssignment,
   RoomListing,
   Student,
+  VacationPeriod,
+  VacationStay,
 } from "@/lib/domain/types";
 
 /* ---------- Tables ---------- */
@@ -44,6 +46,7 @@ export type DbStudent = {
   /** Notice ids this student has read. */
   readNotices: string[];
   remindedAt: string | null;
+  vacationStays: VacationStay[];
 };
 
 export type DbNotice = Omit<Notice, "unread">;
@@ -58,6 +61,7 @@ export type MockDb = {
   notices: DbNotice[];
   /** The student "signed in" on the student side. */
   currentStudentId: string;
+  vacation: VacationPeriod | null;
 };
 
 /* ---------- Fees ---------- */
@@ -171,6 +175,8 @@ export function dashboardSnapshot(db: MockDb, s: DbStudent): DashboardSnapshot {
     requests: s.requests,
     notices: db.notices.map((n) => ({ ...n, unread: !read.has(n.id) })),
     hall: db.hall,
+    vacation: db.vacation,
+    vacationStays: s.vacationStays,
   });
 }
 
@@ -240,5 +246,10 @@ export function adminSnapshot(db: MockDb): AdminSnapshot {
     })),
     staff: db.staff,
     hall: db.hall,
+    vacation: db.vacation,
+    vacationStays: newestFirst(
+      db.students.flatMap((s) => s.vacationStays.map((v) => ({ ...v, student: ref(s) }))),
+      (v) => v.requestedAt,
+    ),
   });
 }

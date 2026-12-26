@@ -3,6 +3,7 @@ import {
   CalendarClock,
   LayoutGrid,
   Megaphone,
+  Palmtree,
   Users,
   Wallet,
   Wrench,
@@ -16,7 +17,7 @@ export type AdminNavItem = {
   short: string;
   icon: LucideIcon;
   /** Which count to show as a badge (see `useAdmin().counts`). */
-  badge?: "pending" | "unassigned" | "holds";
+  badge?: "pending" | "unassigned" | "holds" | "vacationRequests";
 };
 
 /** Hall office sections, in the sidebar and the phone tab bar. */
@@ -27,6 +28,7 @@ export const adminNav: AdminNavItem[] = [
   { href: "/admin/bookings", label: "Bookings", short: "Bookings", icon: CalendarClock, badge: "holds" },
   { href: "/admin/payments", label: "Payments", short: "Fees", icon: Wallet },
   { href: "/admin/requests", label: "Requests", short: "Repairs", icon: Wrench, badge: "unassigned" },
+  { href: "/admin/vacation", label: "Vacation stays", short: "Vacation", icon: Palmtree, badge: "vacationRequests" },
   { href: "/admin/notices", label: "Notices", short: "Notices", icon: Megaphone },
 ];
 

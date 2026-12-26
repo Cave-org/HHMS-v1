@@ -224,3 +224,48 @@ export const noticeSchema = z.object({
   tag: z.enum(NOTICE_TAGS, "Choose a category."),
 });
 export type NoticeInput = z.infer<typeof noticeSchema>;
+
+/* ---------- Vacation stays ---------- */
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
+
+export const VACATION_REASONS = ["Internship or work", "Resits or classes", "Travel home is difficult", "Other"] as const;
+
+/** A resident asking to stay over the break. The dates must also fit the vacation period (checked with it). */
+export const vacationRequestSchema = z
+  .object({
+    startDate: isoDate,
+    endDate: isoDate,
+    reason: z.enum(VACATION_REASONS, "Choose why you're staying."),
+    details: text({ max: 300, label: "more details" }).optional(),
+  })
+  .refine((v) => v.endDate > v.startDate, {
+    path: ["endDate"],
+    message: "The day you leave must be after the day you arrive.",
+  });
+export type VacationRequestInput = z.infer<typeof vacationRequestSchema>;
+
+/** The office accepting a request, optionally with different dates. */
+export const vacationAcceptSchema = z
+  .object({
+    stayId: id,
+    startDate: isoDate.optional(),
+    endDate: isoDate.optional(),
+    note: text({ max: 300, label: "the note" }).optional(),
+  })
+  .refine((v) => (v.startDate === undefined) === (v.endDate === undefined), {
+    path: ["endDate"],
+    message: "Change both dates, or neither.",
+  })
+  .refine((v) => !v.startDate || !v.endDate || v.endDate > v.startDate, {
+    path: ["endDate"],
+    message: "The day they leave must be after the day they arrive.",
+  });
+export type VacationAcceptInput = z.infer<typeof vacationAcceptSchema>;
+
+/** Declining or cancelling needs a reason the student will see. */
+export const vacationReasonSchema = z.object({
+  stayId: id,
+  reason: text({ min: 6, max: 300, label: "a reason for the student" }),
+});
+export type VacationReasonInput = z.infer<typeof vacationReasonSchema>;

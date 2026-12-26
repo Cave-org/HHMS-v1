@@ -26,6 +26,7 @@ import type {
   DashboardSnapshot,
   MaintenanceRequest,
   Payment,
+  PaymentMethod,
   RoomListing,
   Student,
 } from "@/lib/domain/types";
@@ -36,6 +37,7 @@ import type {
   ContactDetailsInput,
   EmergencyContactInput,
   PaymentInput,
+  VacationRequestInput,
   ReportRequestInput,
 } from "@/lib/validation/schemas";
 import Toast, { type ToastMessage, type ToastTone } from "@/components/ui/Toast";
@@ -72,6 +74,11 @@ type Store = {
   startPayment: (input: PaymentInput) => Promise<Payment>;
   /** Asks for the payment's latest status and refreshes the dashboard with it. */
   checkPayment: (paymentId: string) => Promise<Payment>;
+  requestVacationStay: (input: VacationRequestInput) => Promise<void>;
+  cancelVacationStay: (stayId: string) => Promise<void>;
+  startVacationPayment: (stayId: string, input: { method: PaymentMethod; phone?: string }) => Promise<Payment>;
+  /** Opens the pay dialog for an accepted vacation stay. */
+  openVacationPay: (stayId: string) => void;
   book: (input: BookingInput) => Promise<void>;
   cancelBooking: () => Promise<void>;
   reportProblem: (input: ReportRequestInput, photo: File | null) => Promise<MaintenanceRequest>;
@@ -106,6 +113,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<DashboardSnapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [payOpen, setPayOpen] = useState(false);
+  const [payStayId, setPayStayId] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -249,7 +257,27 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
           });
       },
 
-      openPay: () => setPayOpen(true),
+      openPay: () => {
+        setPayStayId(null);
+        setPayOpen(true);
+      },
+      openVacationPay: (stayId) => {
+        setPayStayId(stayId);
+        setPayOpen(true);
+      },
+      requestVacationStay: async (input) => {
+        setData(await studentApi().requestVacationStay(input));
+        notify("Vacation stay requested. The hall office will reply here.");
+      },
+      cancelVacationStay: async (stayId) => {
+        setData(await studentApi().cancelVacationStay(stayId));
+        notify("Vacation stay cancelled");
+      },
+      startVacationPayment: async (stayId, input) => {
+        const payment = await studentApi().startVacationPayment(stayId, input);
+        update((d) => ({ ...d, payments: [payment, ...d.payments] }));
+        return payment;
+      },
       openReport: () => setReportOpen(true),
       notify,
       downloadReceipt: (payment) => {
@@ -263,7 +291,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   return (
     <DashboardContext.Provider value={value}>
       {children}
-      <PayDialog open={payOpen} onClose={() => setPayOpen(false)} />
+      <PayDialog
+        open={payOpen}
+        onClose={() => setPayOpen(false)}
+        vacationStay={payStayId ? (data?.vacationStays.find((v) => v.id === payStayId) ?? null) : null}
+      />
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </DashboardContext.Provider>

@@ -5,7 +5,7 @@ import Image from "next/image";
 import { CheckCircle2, CircleX, CreditCard, Download, Loader2, Smartphone } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { errorMessage } from "@/lib/api";
-import type { Payment, PaymentMethod } from "@/lib/domain/types";
+import type { Payment, PaymentMethod, VacationStay } from "@/lib/domain/types";
 import { cedisToPesewas, formatCedis, formatDate, pesewasToCedis } from "@/lib/format";
 import { fieldErrors } from "@/lib/validation/common";
 import { paymentSchema } from "@/lib/validation/schemas";
@@ -42,8 +42,23 @@ function MethodLogo({ m }: { m: (typeof methods)[number] }) {
   );
 }
 
-export default function PayDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data, balance, startPayment, checkPayment, downloadReceipt } = useDashboard();
+/**
+ * Pays semester fees, or, with `vacationStay`, the full fee for an accepted
+ * vacation stay (a fixed amount, so no amount choice).
+ */
+export default function PayDialog({
+  open,
+  onClose,
+  vacationStay = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  vacationStay?: VacationStay | null;
+}) {
+  const { data, balance: semesterBalance, startPayment, startVacationPayment, checkPayment, downloadReceipt } =
+    useDashboard();
+  const forVacation = vacationStay !== null;
+  const balance = forVacation ? vacationStay.fee.total : semesterBalance;
   const [stage, setStage] = useState<Stage>("form");
   const [mode, setMode] = useState<"full" | "part">("full");
   const [partCedis, setPartCedis] = useState("");
@@ -60,10 +75,10 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
 
   const billing = data?.billing ?? null;
   const booking = data?.booking ?? null;
-  const depositDue = booking?.status === "awaiting_payment";
-  const minimum = billing?.minimumPayment ?? 0;
+  const depositDue = !forVacation && booking?.status === "awaiting_payment";
+  const minimum = forVacation ? vacationStay.fee.total : (billing?.minimumPayment ?? 0);
   const momoNumber = phone ?? data?.student.phone ?? "";
-  const amount = mode === "full" ? balance : cedisToPesewas(Number(partCedis) || 0);
+  const amount = forVacation || mode === "full" ? balance : cedisToPesewas(Number(partCedis) || 0);
   const isMomo = method !== "Card";
   // A payment still waiting for approval, including one started before the dialog was last closed.
   const pending = data?.payments.find((p) => p.status === "Pending") ?? null;
@@ -102,7 +117,10 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
     }
     setBusy(true);
     setErrors({});
-    startPayment(result.data)
+    const started = forVacation
+      ? startVacationPayment(vacationStay.id, { method: result.data.method, phone: result.data.phone })
+      : startPayment(result.data);
+    started
       .then(() => {
         setSlow(false);
         setStage("waiting");
@@ -146,7 +164,7 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waitingId]);
 
-  if (!billing || !data) {
+  if (!forVacation && (!billing || !data)) {
     return (
       <Modal open={open} onClose={close} title="Nothing to pay yet">
         <p className="text-sm text-neutral-500">Fees show up here once you&apos;ve booked a room for the semester.</p>
@@ -157,10 +175,10 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
     );
   }
 
-  if (balance === 0 && view === "form") {
+  if (!forVacation && balance === 0 && view === "form") {
     return (
       <Modal open={open} onClose={close} title="You're all paid up">
-        <p className="text-sm text-neutral-500">There&apos;s nothing to pay for the {billing.period.toLowerCase()}.</p>
+        <p className="text-sm text-neutral-500">There&apos;s nothing to pay for the {billing?.period.toLowerCase()}.</p>
         <button type="button" onClick={close} className={`${btn.primaryLg} mt-6`}>
           Close
         </button>
@@ -179,20 +197,30 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
             ? "Payment didn't go through"
             : view === "waiting"
               ? "Waiting for approval"
-              : depositDue
-                ? "Pay your deposit"
-                : "Pay hostel fees"
+              : forVacation
+                ? "Pay for your vacation stay"
+                : depositDue
+                  ? "Pay your deposit"
+                  : "Pay hostel fees"
       }
       description={
-        view === "form"
-          ? depositDue
-            ? `Pay at least ${formatCedis(minimum)} by ${formatDate(booking!.holdUntil)} to confirm your booking.`
-            : `${billing.period}. Balance ${formatCedis(balance)}.`
-          : undefined
+        view !== "form"
+          ? undefined
+          : forVacation
+            ? `${vacationStay.fee.nights} nights, ${formatDate(vacationStay.startDate)} to ${formatDate(vacationStay.endDate)}. Paying confirms your stay.`
+            : depositDue
+              ? `Pay at least ${formatCedis(minimum)} by ${formatDate(booking!.holdUntil)} to confirm your booking.`
+              : `${billing?.period}. Balance ${formatCedis(balance)}.`
       }
     >
       {view === "form" && (
         <div className="space-y-6">
+          {forVacation ? (
+            <div className="rounded-2xl bg-neutral-50 px-4 py-3.5">
+              <p className="text-sm text-neutral-500">Amount</p>
+              <p className="mt-0.5 text-2xl font-semibold tracking-[-0.03em] tabular-nums">{formatCedis(balance)}</p>
+            </div>
+          ) : (
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Amount</legend>
             <div className="grid grid-cols-2 gap-2">
@@ -252,6 +280,7 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
               </div>
             )}
           </fieldset>
+          )}
 
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Payment method</legend>
@@ -394,11 +423,13 @@ export default function PayDialog({ open, onClose }: { open: boolean; onClose: (
             Paid with {receipt.method}. Receipt {receipt.id}.
           </p>
           <p className="mt-4 rounded-xl bg-neutral-50 px-3.5 py-2.5 text-sm">
-            {balance === 0
+            {receipt.vacationStayId
+              ? "Your vacation stay is confirmed. Check in at the hall office when you arrive."
+              : semesterBalance === 0
               ? "You're fully paid for this semester."
               : confirmedBooking
-                ? `Booking confirmed. ${formatCedis(balance)} left to pay by ${formatDate(billing.dueDate)}.`
-                : `Balance left: ${formatCedis(balance)}, due ${formatDate(billing.dueDate)}.`}
+                ? `Booking confirmed. ${formatCedis(semesterBalance)} left to pay by ${formatDate(billing!.dueDate)}.`
+                : `Balance left: ${formatCedis(semesterBalance)}, due ${formatDate(billing!.dueDate)}.`}
           </p>
           <div className="mt-6 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => downloadReceipt(receipt)} className={btn.secondaryLg}>

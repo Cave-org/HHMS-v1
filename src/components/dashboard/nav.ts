@@ -1,4 +1,4 @@
-import { BedDouble, Bell, LayoutGrid, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { BedDouble, Bell, LayoutGrid, Palmtree, Wallet, Wrench, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
 
@@ -9,6 +9,7 @@ export const navItems: NavItem[] = [
   { href: "/dashboard/requests", label: "Requests", short: "Requests", icon: Wrench },
   { href: "/dashboard/notices", label: "Notices", short: "Notices", icon: Bell },
   { href: "/dashboard/payments", label: "Payments", short: "Payments", icon: Wallet },
+  { href: "/dashboard/vacation", label: "Vacation stay", short: "Vacation", icon: Palmtree },
 ];
 
 /** Pages outside the main list. `highlight` is the section lit up while on them. */

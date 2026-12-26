@@ -148,6 +148,8 @@ export type Payment = {
   term: string;
   /** Why a Failed payment didn't go through, safe to show the student. */
   failureReason?: string;
+  /** Set when the payment is for a vacation stay, not semester fees. */
+  vacationStayId?: string;
 };
 
 export type FeeLine = { label: string; amount: number };
@@ -217,6 +219,61 @@ export type Notice = {
 
 /* ---------- Everything the dashboard needs on first load ---------- */
 
+/* ---------- Vacation stays ---------- */
+
+/**
+ * The break when residents may ask to stay on, and what it costs.
+ * Rates in pesewas.
+ */
+export type VacationPeriod = {
+  name: string;
+  /** First and last nights students can book, as ISO dates. */
+  opens: string;
+  closes: string;
+  dailyRate: number;
+  weeklyRate: number;
+};
+
+export type VacationStayStatus =
+  /** Sent, waiting for the office. */
+  | "requested"
+  /** The office said yes; the student now pays. */
+  | "accepted"
+  | "declined"
+  /** Paid; the bed is theirs for those dates. */
+  | "paid"
+  | "checked_in"
+  | "checked_out"
+  | "cancelled";
+
+/** What a stay costs: whole weeks at the weekly rate, the rest by the day. */
+export type VacationFee = {
+  nights: number;
+  weeks: number;
+  days: number;
+  /** In pesewas. */
+  total: number;
+};
+
+export type VacationStay = {
+  id: string;
+  /** Residents stay in their own bed. */
+  roomId: string;
+  bedLabel: string;
+  /** First night and the morning they leave, as ISO dates. */
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: VacationStayStatus;
+  requestedAt: string;
+  fee: VacationFee;
+  /** Why the office declined, cancelled or changed the dates. */
+  officeNote?: string;
+  /** The dates the student first asked for, if the office changed them. */
+  requestedDates?: { startDate: string; endDate: string };
+  updates: RequestUpdate[];
+};
+
 export type DashboardSnapshot = {
   student: Student;
   booking: Booking | null;
@@ -226,4 +283,8 @@ export type DashboardSnapshot = {
   requests: MaintenanceRequest[];
   notices: Notice[];
   hall: HallInfo;
+  /** The coming break, or null when none is open for requests. */
+  vacation: VacationPeriod | null;
+  /** This student's vacation stays, newest first. */
+  vacationStays: VacationStay[];
 };

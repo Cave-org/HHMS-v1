@@ -15,6 +15,9 @@ import type {
   NoticeInput,
   RequestChangesInput,
   RequestUpdateInput,
+  VacationAcceptInput,
+  VacationReasonInput,
+  VacationRequestInput,
   ChangePasswordInput,
   ContactDetailsInput,
   EmergencyContactInput,
@@ -101,6 +104,17 @@ export interface StudentApi {
   /** The payment's latest status, with the dashboard as it now stands. */
   checkPayment(paymentId: string): Promise<{ payment: Payment; dashboard: DashboardSnapshot }>;
 
+  /* Vacation stays: residents only, in their own bed */
+  /** Asks to stay over the break. One active stay at a time; dates inside the vacation period. */
+  requestVacationStay(input: VacationRequestInput): Promise<DashboardSnapshot>;
+  /** Withdraws a stay the student hasn't paid for yet. */
+  cancelVacationStay(stayId: string): Promise<DashboardSnapshot>;
+  /**
+   * Pays for an accepted stay, in full. Like `startPayment`: resolves "Pending",
+   * and `checkPayment` marks the stay paid once the provider confirms it.
+   */
+  startVacationPayment(stayId: string, input: { method: PaymentInput["method"]; phone?: string }): Promise<Payment>;
+
   /* Maintenance */
   createRequest(input: ReportRequestInput, photo: File | null): Promise<MaintenanceRequest>;
   cancelRequest(requestId: string): Promise<MaintenanceRequest>;
@@ -151,6 +165,15 @@ export interface AdminApi {
   /* Notices */
   createNotice(input: NoticeInput): Promise<AdminSnapshot>;
   deleteNotice(noticeId: string): Promise<AdminSnapshot>;
+
+  /* Vacation stays */
+  /** Says yes, optionally with different dates (the fee is worked out again). */
+  acceptVacationStay(input: VacationAcceptInput): Promise<AdminSnapshot>;
+  declineVacationStay(input: VacationReasonInput): Promise<AdminSnapshot>;
+  /** Cancels an accepted or paid stay before check-in. A paid one needs a refund from the office. */
+  cancelVacationStay(input: VacationReasonInput): Promise<AdminSnapshot>;
+  checkInVacationStay(stayId: string): Promise<AdminSnapshot>;
+  checkOutVacationStay(stayId: string): Promise<AdminSnapshot>;
 }
 
 /** Who signed in. Decides where they land; the server enforces access. */
