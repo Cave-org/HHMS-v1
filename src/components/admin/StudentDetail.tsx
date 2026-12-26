@@ -3,8 +3,9 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, BellRing, Check, FileImage, Loader2, SearchX } from "lucide-react";
+import { ArrowLeft, BellRing, Check, FileImage, Loader2, MessageSquareText, SearchX } from "lucide-react";
 import EmptyState from "@/components/dashboard/EmptyState";
+import { MorphingPopover, MorphingPopoverContent, MorphingPopoverTrigger } from "@/components/ui/morphing-popover";
 import { PanelHeader } from "@/components/dashboard/PageHeader";
 import { btn, input, panel } from "@/components/dashboard/ui";
 import { errorMessage } from "@/lib/api";
@@ -185,6 +186,8 @@ function Decision({ student: s }: { student: AdminStudent }) {
   const [noteError, setNoteError] = useState("");
   const [busy, setBusy] = useState<"approve" | "changes" | null>(null);
   const [formError, setFormError] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [noteSendError, setNoteSendError] = useState("");
 
   if (s.status === "approved") {
     return (
@@ -219,14 +222,23 @@ function Decision({ student: s }: { student: AdminStudent }) {
       return;
     }
     setBusy("changes");
-    setFormError("");
+    setNoteSendError("");
     try {
       await requestStudentChanges(result.data);
       setNote("");
+      setAsking(false);
     } catch (err) {
-      setFormError(errorMessage(err));
+      setNoteSendError(errorMessage(err));
     }
     setBusy(null);
+  }
+
+  /** Open or close the note box. Closing keeps what was typed, unless it was sent. */
+  function setNoteOpen(open: boolean) {
+    if (busy === "changes") return;
+    setAsking(open);
+    setNoteError("");
+    setNoteSendError("");
   }
 
   return (
@@ -261,40 +273,69 @@ function Decision({ student: s }: { student: AdminStudent }) {
       )}
 
       <div className="mt-6 border-t border-neutral-100 pt-5">
-        <label htmlFor="changes-note" className="block text-sm font-medium">
-          Or ask for changes
-        </label>
-        <p id="changes-hint" className="mt-1 text-xs text-neutral-500">
-          The student sees this note on their dashboard.
-        </p>
-        <textarea
-          id="changes-note"
-          rows={4}
-          maxLength={500}
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-            setNoteError("");
-          }}
-          placeholder="e.g. The photo is too blurry to read. Please upload a clearer photo of the front of your card."
-          aria-invalid={Boolean(noteError)}
-          aria-describedby={noteError ? "changes-error" : "changes-hint"}
-          className={`${input} mt-2 h-auto resize-none py-2.5 ${noteError ? "border-danger focus:border-danger focus:ring-danger/15" : ""}`}
-        />
-        {noteError && (
-          <p id="changes-error" className="mt-1.5 text-xs text-danger">
-            {noteError}
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={askForChanges}
-          disabled={busy !== null}
-          className={`${btn.secondaryLg} mt-3`}
+        <MorphingPopover
+          open={asking}
+          onOpenChange={setNoteOpen}
+          transition={{ type: "spring", bounce: 0.05, duration: 0.3 }}
+          className="block"
         >
-          {busy === "changes" && <Loader2 className="animate-spin" aria-hidden="true" />}
-          Send note
-        </button>
+          <MorphingPopoverTrigger className={`${btn.secondaryLg} gap-2`} disabled={busy !== null}>
+            <MessageSquareText aria-hidden="true" />
+            Ask for changes
+          </MorphingPopoverTrigger>
+          <MorphingPopoverContent
+            aria-labelledby="changes-title"
+            className="bottom-0 left-0 right-0 z-10 p-0 lg:bottom-auto lg:top-0"
+          >
+            <div className="p-4">
+              <label id="changes-title" htmlFor="changes-note" className="block text-sm font-medium">
+                Ask for changes
+              </label>
+              <p id="changes-hint" className="mt-0.5 text-xs text-neutral-500">
+                {s.fullName.split(" ")[0]} sees this note on their dashboard.
+              </p>
+              <textarea
+                id="changes-note"
+                rows={4}
+                maxLength={500}
+                autoFocus
+                value={note}
+                onChange={(e) => {
+                  setNote(e.target.value);
+                  setNoteError("");
+                }}
+                placeholder="e.g. The photo is too blurry to read. Please upload a clearer photo of the front of your card."
+                aria-invalid={Boolean(noteError)}
+                aria-describedby={noteError ? "changes-error" : "changes-hint"}
+                className={`${input} mt-3 h-auto resize-none py-2.5 ${noteError ? "border-danger focus:border-danger focus:ring-danger/15" : ""}`}
+              />
+              {noteError && (
+                <p id="changes-error" className="mt-1.5 text-xs text-danger">
+                  {noteError}
+                </p>
+              )}
+              {noteSendError && (
+                <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-danger">
+                  {noteSendError}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-neutral-100 px-3 py-2.5">
+              <button
+                type="button"
+                onClick={() => setNoteOpen(false)}
+                aria-label="Close without sending"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <button type="button" onClick={askForChanges} disabled={busy !== null} className={btn.primary}>
+                {busy === "changes" && <Loader2 className="animate-spin" aria-hidden="true" />}
+                Send note
+              </button>
+            </div>
+          </MorphingPopoverContent>
+        </MorphingPopover>
       </div>
     </section>
   );
