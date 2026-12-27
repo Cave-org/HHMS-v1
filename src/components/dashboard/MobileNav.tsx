@@ -23,12 +23,12 @@ export default function MobileNav() {
                   <Link
                     href={href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`relative flex flex-col items-center gap-1 px-2.5 py-2 text-[11px] font-medium transition-colors ${
+                    className={`relative flex flex-col items-center gap-1 px-1.5 py-2 text-[10.5px] font-medium transition-colors ${
                       isActive ? "text-ocean" : "text-neutral-500"
                     }`}
                   >
                     <span
-                      className={`flex h-7 w-11 items-center justify-center rounded-lg transition-colors ${
+                      className={`flex h-7 w-10 items-center justify-center rounded-lg transition-colors ${
                         isActive ? "bg-ocean/10" : ""
                       }`}
                     >
@@ -36,7 +36,7 @@ export default function MobileNav() {
                     </span>
                     {short}
                     {href === "/dashboard/notices" && unreadCount > 0 && (
-                      <span className="absolute right-3 top-1.5 h-2 w-2 rounded-full bg-ocean ring-2 ring-white">
+                      <span className="absolute right-2.5 top-1.5 h-2 w-2 rounded-full bg-ocean ring-2 ring-white">
                         <span className="sr-only">{unreadCount} unread</span>
                       </span>
                     )}

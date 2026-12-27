@@ -12,6 +12,8 @@ import type {
   Payment,
   RoomListing,
   Student,
+  VacationPeriod,
+  VacationStay,
 } from "./types";
 
 /** A short reference to a student, for lists. */
@@ -66,6 +68,8 @@ export type AdminBooking = Booking & { student: PersonRef };
 export type AdminPayment = Payment & { student: PersonRef };
 export type AdminRequest = MaintenanceRequest & { student: PersonRef; roomId: string | null };
 
+export type AdminVacationStay = VacationStay & { student: PersonRef };
+
 export type StaffMember = {
   id: string;
   name: string;
@@ -90,4 +94,7 @@ export type AdminSnapshot = {
   notices: AdminNotice[];
   staff: StaffMember[];
   hall: HallInfo;
+  vacation: VacationPeriod | null;
+  /** Newest request first. */
+  vacationStays: AdminVacationStay[];
 };

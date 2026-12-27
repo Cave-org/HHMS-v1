@@ -119,6 +119,7 @@ Mock-only test inputs:
 | An expired session | Log out, then open `/dashboard` directly: you're sent to log in and brought back |
 | A payment waiting for approval | Pay with Mobile Money: it settles after a few seconds |
 | A declined payment | Pay with Mobile Money using the number `0249999999` |
+| Vacation stays | As the student, open **Vacation stay** and request dates; then log in as staff in the same tab and open **Vacation stays** |
 | Wrong password / rate limiting | Log in with the password `incorrect` (6 times to hit the limit) |
 | Expired reset link | Open `/reset-password?token=expired-reset-token-0000` |
 | Valid reset link | Open `/reset-password?token=abcdefghijklmnopqrstuvwxyz` |

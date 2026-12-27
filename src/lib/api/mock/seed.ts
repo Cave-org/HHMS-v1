@@ -16,12 +16,27 @@ import type {
   MaintenanceRequest,
   Payment,
   Student,
+  VacationPeriod,
+  VacationStay,
 } from "@/lib/domain/types";
+import { vacationFee } from "@/lib/vacation";
 import { BOOKING_DEPOSIT, type DbNotice, type DbRoom, type DbStudent, type MockDb } from "./db";
 
 export const CURRENT_PERIOD = "Second semester 2026/27";
 const LAST_PERIOD = "First semester 2026/27";
 const FEES_DUE = "2027-01-15";
+
+/**
+ * The coming break residents can stay over. PLACEHOLDER rates (GH₵ 60 a night,
+ * GH₵ 350 a week): the hall sets the real ones.
+ */
+export const vacation: VacationPeriod = {
+  name: "Long vacation 2027",
+  opens: "2027-05-29",
+  closes: "2027-08-21",
+  dailyRate: 6_000,
+  weeklyRate: 35_000,
+};
 
 /** The student signed in on the student dashboard. */
 export const AMA_ID = "stu_01";
@@ -127,7 +142,33 @@ function person(p: Person): DbStudent {
     requests: [],
     readNotices: [],
     remindedAt: null,
+    vacationStays: [],
     ...p,
+  };
+}
+
+function stay(
+  id: string,
+  roomId: string,
+  bedLabel: string,
+  startDate: string,
+  endDate: string,
+  reason: string,
+  status: VacationStay["status"],
+  requestedAt: string,
+  updates: VacationStay["updates"] = [],
+): VacationStay {
+  return {
+    id,
+    roomId,
+    bedLabel,
+    startDate,
+    endDate,
+    reason,
+    status,
+    requestedAt,
+    fee: vacationFee(startDate, endDate, vacation),
+    updates: [{ at: requestedAt, text: "Vacation stay requested.", by: "student" }, ...updates],
   };
 }
 
@@ -271,6 +312,9 @@ function others(): DbStudent[] {
         },
       ],
       readNotices: ["N-31", "N-30", "N-28"],
+      vacationStays: [
+        stay("VAC-118", "A-204", "Bed 1", "2027-06-01", "2027-07-27", "Internship or work: summer internship at a bank in Accra.", "requested", "2026-12-20T14:10:00Z"),
+      ],
     }),
     person({
       student: other("stu_03", "Kwesi Appiah", "10876543", "BSc Computer Science", "Level 400"),
@@ -296,6 +340,11 @@ function others(): DbStudent[] {
         },
       ],
       readNotices: ["N-31", "N-30", "N-28", "N-24", "N-21"],
+      vacationStays: [
+        stay("VAC-112", "D-118", "The bed", "2027-06-14", "2027-06-25", "Resits or classes", "accepted", "2026-12-16T09:30:00Z", [
+          { at: "2026-12-17T11:00:00Z", text: "Accepted by the hall office. Pay to confirm your stay.", by: "office" },
+        ]),
+      ],
     }),
     person({
       student: other("stu_04", "Abena Owusu", "10933418", "BSc Nursing", "Level 200"),
@@ -308,8 +357,17 @@ function others(): DbStudent[] {
       student: other("stu_05", "Kwabena Darko", "10945870", "BA History", "Level 100"),
       booking: booking("BKG-2236", "C-305", 1, "confirmed", "2026-08-08T10:00:00Z", "2026-08-11"),
       movedInAt: "2026-08-18",
-      payments: [pay("PAY-8702", "2026-12-02", 150_000, "AT Money")],
+      payments: [
+        { ...pay("PAY-8840", "2026-12-15", 53_000, "MTN MoMo", vacation.name), vacationStayId: "VAC-109" },
+        pay("PAY-8702", "2026-12-02", 150_000, "AT Money"),
+      ],
       readNotices: ["N-30"],
+      vacationStays: [
+        stay("VAC-109", "C-305", "Bed 1", "2027-05-31", "2027-06-10", "Travel home is difficult", "paid", "2026-12-12T16:45:00Z", [
+          { at: "2026-12-13T10:20:00Z", text: "Accepted by the hall office. Pay to confirm your stay.", by: "office" },
+          { at: "2026-12-15T08:05:00Z", text: "Paid GH₵ 530 with MTN MoMo.", by: "student" },
+        ]),
+      ],
     }),
     person({
       student: other("stu_06", "Nana Adjei", "10950112", "BSc Agriculture", "Level 100"),
@@ -375,5 +433,6 @@ export function seedDb(scenario: Scenario): MockDb {
     students: [ama(scenario), ...others()],
     notices: structuredClone(notices),
     currentStudentId: AMA_ID,
+    vacation: structuredClone(vacation),
   };
 }

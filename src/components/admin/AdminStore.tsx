@@ -28,6 +28,8 @@ import type {
   NoticeInput,
   RequestChangesInput,
   RequestUpdateInput,
+  VacationAcceptInput,
+  VacationReasonInput,
 } from "@/lib/validation/schemas";
 import Toast, { type ToastMessage, type ToastTone } from "@/components/ui/Toast";
 import { formatCedis } from "@/lib/format";
@@ -57,6 +59,8 @@ export type AdminCounts = {
   collected: number;
   /** Students who still owe this semester. */
   owing: number;
+  /** Vacation stay requests waiting for an answer. */
+  vacationRequests: number;
 };
 
 type Store = {
@@ -83,6 +87,11 @@ type Store = {
   updateRequest: (input: RequestUpdateInput) => Promise<void>;
   createNotice: (input: NoticeInput) => Promise<void>;
   deleteNotice: (noticeId: string) => Promise<void>;
+  acceptVacationStay: (input: VacationAcceptInput) => Promise<void>;
+  declineVacationStay: (input: VacationReasonInput) => Promise<void>;
+  cancelVacationStay: (input: VacationReasonInput) => Promise<void>;
+  checkInVacationStay: (stayId: string) => Promise<void>;
+  checkOutVacationStay: (stayId: string) => Promise<void>;
 
   /** For one-click buttons: runs an action and shows any failure as a message. True if it worked. */
   attempt: (action: () => Promise<void>) => Promise<boolean>;
@@ -103,6 +112,7 @@ function countsFor(data: AdminSnapshot | null, today: string): AdminCounts {
   const empty: AdminCounts = {
     pending: 0, actionRequired: 0, holds: 0, holdsEnding: 0, unassigned: 0, openRequests: 0,
     urgentOpen: 0, bedsTaken: 0, bedsInService: 0, outstanding: 0, collected: 0, owing: 0,
+    vacationRequests: 0,
   };
   if (!data) return empty;
   const live = data.requests.filter((r) => r.status === "open" || r.status === "in_progress");
@@ -123,6 +133,7 @@ function countsFor(data: AdminSnapshot | null, today: string): AdminCounts {
       .filter((p) => p.term === data.period && p.status === "Successful")
       .reduce((sum, p) => sum + p.amount, 0),
     owing: data.students.filter((s) => s.balance > 0).length,
+    vacationRequests: data.vacationStays.filter((v) => v.status === "requested").length,
   };
 }
 
@@ -201,6 +212,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       notify(done(snapshot));
     };
     const nameOf = (s: AdminSnapshot, id: string) => s.students.find((x) => x.id === id)?.fullName ?? "the student";
+    const stayName = (s: AdminSnapshot, id: string) => s.vacationStays.find((v) => v.id === id)?.student.name ?? "the student";
 
     return {
       status,
@@ -241,6 +253,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         ),
       createNotice: (input) => change(() => adminApi().createNotice(input), () => "Notice posted to all students"),
       deleteNotice: (id) => change(() => adminApi().deleteNotice(id), () => "Notice removed"),
+      acceptVacationStay: (input) =>
+        change(() => adminApi().acceptVacationStay(input), (s) => `Vacation stay accepted for ${stayName(s, input.stayId)}`),
+      declineVacationStay: (input) =>
+        change(() => adminApi().declineVacationStay(input), (s) => `Vacation stay declined for ${stayName(s, input.stayId)}`),
+      cancelVacationStay: (input) =>
+        change(() => adminApi().cancelVacationStay(input), (s) => `Vacation stay cancelled for ${stayName(s, input.stayId)}`),
+      checkInVacationStay: (id) => change(() => adminApi().checkInVacationStay(id), (s) => `${stayName(s, id)} checked in`),
+      checkOutVacationStay: (id) => change(() => adminApi().checkOutVacationStay(id), (s) => `${stayName(s, id)} checked out`),
 
       attempt: async (action) => {
         try {

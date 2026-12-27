@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 // Stop the page behind a modal from scrolling, without the layout jumping.
@@ -42,6 +42,10 @@ export default function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
+  // Unique per dialog: a page can hold several, and each title must be its own.
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const descriptionId = `${uid}-description`;
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -84,8 +88,8 @@ export default function Modal({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      aria-labelledby="modal-title"
-      aria-describedby={description ? "modal-description" : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       className={`dash-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(92vw,var(--w))] overflow-y-auto overscroll-contain rounded-3xl bg-white p-0 font-geist text-neutral-950 shadow-[0_0_0_1px_rgb(23_23_23/0.06),0_24px_60px_-20px_rgb(0_0_0/0.3)] ${
         size === "lg" ? "[--w:640px]" : "[--w:480px]"
       }`}
@@ -94,11 +98,11 @@ export default function Modal({
         <div className="p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 id="modal-title" className="text-lg font-semibold tracking-[-0.02em]">
+              <h2 id={titleId} className="text-lg font-semibold tracking-[-0.02em]">
                 {title}
               </h2>
               {description && (
-                <p id="modal-description" className="mt-1 text-sm text-neutral-500">
+                <p id={descriptionId} className="mt-1 text-sm text-neutral-500">
                   {description}
                 </p>
               )}

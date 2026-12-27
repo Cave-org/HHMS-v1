@@ -10,7 +10,7 @@
  */
 
 import type { z } from "zod";
-import type { Booking, MaintenanceRequest, Payment, Student } from "@/lib/domain/types";
+import type { Booking, MaintenanceRequest, Payment, Student, VacationStay } from "@/lib/domain/types";
 import {
   assignRequestSchema,
   bedServiceSchema,
@@ -30,7 +30,12 @@ import {
   requestChangesSchema,
   requestUpdateSchema,
   resetPasswordSchema,
+  vacationAcceptSchema,
+  vacationReasonSchema,
+  vacationRequestSchema,
 } from "@/lib/validation/schemas";
+import { formatDate } from "@/lib/format";
+import { isActiveStay, vacationDatesProblem, vacationFee } from "@/lib/vacation";
 import { DOCUMENT_UPLOAD, PHOTO_UPLOAD, checkUpload } from "@/lib/validation/upload";
 import { ApiError, type AdminApi, type AuthApi, type PublicApi, type Role, type StudentApi } from "../types";
 import {
@@ -143,6 +148,14 @@ export function createMockApis(options: MockOptions = {}): MockApis {
       if (r) return r;
     }
     throw new ApiError("not_found", "We couldn't find that request.");
+  }
+
+  function stayById(id: string, owner?: DbStudent): { s: DbStudent; stay: VacationStay } {
+    for (const s of owner ? [owner] : db.students) {
+      const stay = s.vacationStays.find((v) => v.id === id);
+      if (stay) return { s, stay };
+    }
+    throw new ApiError("not_found", "We couldn't find that vacation stay.");
   }
 
   function addDays(isoDate: string, days: number) {
@@ -264,7 +277,11 @@ export function createMockApis(options: MockOptions = {}): MockApis {
           payment.failureReason = "The payment was declined. Check your balance and PIN, then try again.";
         } else if (payment.method === "Card" || pending.checks >= 2) {
           payment.status = "Successful";
-          if (s.booking?.status === "awaiting_payment") {
+          const paidStay = payment.vacationStayId ? s.vacationStays.find((v) => v.id === payment.vacationStayId) : undefined;
+          if (paidStay) {
+            paidStay.status = "paid";
+            paidStay.updates.push({ at: timestamp(), text: `Paid with ${payment.method}.`, by: "student" });
+          } else if (s.booking?.status === "awaiting_payment") {
             s.booking = { ...s.booking, status: "confirmed" };
             s.movedInAt = today();
           }
@@ -272,6 +289,73 @@ export function createMockApis(options: MockOptions = {}): MockApis {
         if (payment.status !== "Pending") pendingPayments.delete(paymentId);
       }
       return { payment: structuredClone(payment), dashboard: dashboardSnapshot(db, s) };
+    },
+
+    async requestVacationStay(input) {
+      await wait();
+      const s = me();
+      if (s.booking?.status !== "confirmed") {
+        throw new ApiError("forbidden", "Vacation stays are for students living in the hall this semester.");
+      }
+      if (!db.vacation) throw new ApiError("conflict", "Vacation stay requests aren't open right now.");
+      const data = parse(vacationRequestSchema, input);
+      const problem = vacationDatesProblem(data.startDate, data.endDate, db.vacation);
+      if (problem) throw new ApiError("validation", problem);
+      if (s.vacationStays.some(isActiveStay)) {
+        throw new ApiError("conflict", "You already have a vacation stay. Cancel it to ask for different dates.");
+      }
+      const stay: VacationStay = {
+        id: newId("VAC"),
+        roomId: s.booking.roomId,
+        bedLabel: s.booking.bedLabel,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        reason: data.details ? `${data.reason}: ${data.details}` : data.reason,
+        status: "requested",
+        requestedAt: timestamp(),
+        fee: vacationFee(data.startDate, data.endDate, db.vacation),
+        updates: [{ at: timestamp(), text: "Vacation stay requested.", by: "student" }],
+      };
+      s.vacationStays = [stay, ...s.vacationStays];
+      return dashboardSnapshot(db, s);
+    },
+
+    async cancelVacationStay(stayId) {
+      await wait();
+      const s = me();
+      const { stay } = stayById(stayId, s);
+      if (stay.status !== "requested" && stay.status !== "accepted") {
+        throw new ApiError("conflict", "A paid stay can only be cancelled by the hall office.");
+      }
+      stay.status = "cancelled";
+      stay.updates.push({ at: timestamp(), text: "Cancelled by you.", by: "student" });
+      return dashboardSnapshot(db, s);
+    },
+
+    async startVacationPayment(stayId, input) {
+      await wait();
+      const s = me();
+      const { stay } = stayById(stayId, s);
+      if (stay.status !== "accepted") throw new ApiError("conflict", "Only an accepted stay can be paid for.");
+      if (s.payments.some((p) => p.status === "Pending")) {
+        throw new ApiError("conflict", "You have a payment waiting for approval. Finish or cancel that one first.");
+      }
+      const data = parse(paymentSchema({ balance: stay.fee.total, minimum: stay.fee.total }), {
+        ...input,
+        amount: stay.fee.total,
+      });
+      const payment: Payment = {
+        id: newId("PAY"),
+        date: today(),
+        amount: data.amount,
+        method: data.method,
+        status: "Pending",
+        term: db.vacation?.name ?? "Vacation",
+        vacationStayId: stay.id,
+      };
+      s.payments = [payment, ...s.payments];
+      pendingPayments.set(payment.id, { checks: 0, phone: data.phone ?? null });
+      return structuredClone(payment);
     },
 
     async createRequest(input, photo) {
@@ -527,6 +611,79 @@ export function createMockApis(options: MockOptions = {}): MockApis {
       for (const s of db.students) s.readNotices = s.readNotices.filter((id) => id !== noticeId);
       return adminSnapshot(db);
     },
+
+    async acceptVacationStay(input) {
+      await wait();
+      requireStaff();
+      const data = parse(vacationAcceptSchema, input);
+      const { stay } = stayById(data.stayId);
+      if (stay.status !== "requested") throw new ApiError("conflict", "This request has already been answered.");
+      if (data.startDate && data.endDate && (data.startDate !== stay.startDate || data.endDate !== stay.endDate)) {
+        if (!db.vacation) throw new ApiError("conflict", "Vacation stays aren't open right now.");
+        const problem = vacationDatesProblem(data.startDate, data.endDate, db.vacation);
+        if (problem) throw new ApiError("validation", problem);
+        stay.requestedDates = { startDate: stay.startDate, endDate: stay.endDate };
+        stay.startDate = data.startDate;
+        stay.endDate = data.endDate;
+        stay.fee = vacationFee(data.startDate, data.endDate, db.vacation);
+      }
+      stay.status = "accepted";
+      if (data.note) stay.officeNote = data.note;
+      const changed = stay.requestedDates ? ` New dates: ${formatDate(stay.startDate)} to ${formatDate(stay.endDate)}.` : "";
+      stay.updates.push({ at: timestamp(), text: `Accepted by the hall office.${changed} Pay to confirm your stay.`, by: "office" });
+      return adminSnapshot(db);
+    },
+
+    async declineVacationStay(input) {
+      await wait();
+      requireStaff();
+      const data = parse(vacationReasonSchema, input);
+      const { stay } = stayById(data.stayId);
+      if (stay.status !== "requested") throw new ApiError("conflict", "This request has already been answered.");
+      stay.status = "declined";
+      stay.officeNote = data.reason;
+      stay.updates.push({ at: timestamp(), text: `Declined: ${data.reason}`, by: "office" });
+      return adminSnapshot(db);
+    },
+
+    async cancelVacationStay(input) {
+      await wait();
+      requireStaff();
+      const data = parse(vacationReasonSchema, input);
+      const { stay } = stayById(data.stayId);
+      if (stay.status !== "accepted" && stay.status !== "paid") {
+        throw new ApiError("conflict", "Only an accepted or paid stay that hasn't started can be cancelled.");
+      }
+      const wasPaid = stay.status === "paid";
+      stay.status = "cancelled";
+      stay.officeNote = data.reason;
+      stay.updates.push({
+        at: timestamp(),
+        text: `Cancelled by the hall office: ${data.reason}${wasPaid ? " The office will arrange your refund." : ""}`,
+        by: "office",
+      });
+      return adminSnapshot(db);
+    },
+
+    async checkInVacationStay(stayId) {
+      await wait();
+      requireStaff();
+      const { stay } = stayById(stayId);
+      if (stay.status !== "paid") throw new ApiError("conflict", "Only a paid stay can be checked in.");
+      stay.status = "checked_in";
+      stay.updates.push({ at: timestamp(), text: "Checked in by the hall office.", by: "office" });
+      return adminSnapshot(db);
+    },
+
+    async checkOutVacationStay(stayId) {
+      await wait();
+      requireStaff();
+      const { stay } = stayById(stayId);
+      if (stay.status !== "checked_in") throw new ApiError("conflict", "Only a stay in progress can be checked out.");
+      stay.status = "checked_out";
+      stay.updates.push({ at: timestamp(), text: "Checked out. Thanks for staying with us.", by: "office" });
+      return adminSnapshot(db);
+    },
   };
 
   /* ---------- Sign-in ---------- */
@@ -565,6 +722,7 @@ export function createMockApis(options: MockOptions = {}): MockApis {
         requests: [],
         readNotices: [],
         remindedAt: null,
+        vacationStays: [],
       });
       return { reference };
     },
