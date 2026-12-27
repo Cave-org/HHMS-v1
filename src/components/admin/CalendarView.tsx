@@ -2,23 +2,18 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, CalendarDays, PlusCircle } from "lucide-react";
 import { btn, panel } from "@/components/dashboard/ui";
-import { calendarKinds, groupByDate, monthGrid, officeEvents, type CalendarEvent } from "@/lib/calendar";
+import { calendarKinds, groupByDate, officeEvents, type CalendarEvent } from "@/lib/calendar";
+import { FullScreenCalendar, type MonthCursor } from "@/components/ui/fullscreen-calendar";
 import { formatDate } from "@/lib/format";
 import { useAdmin } from "./AdminStore";
 import { TableSkeleton } from "./Skeletons";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-type Cursor = { year: number; month: number };
+type Cursor = MonthCursor;
 
 function cursorOf(iso: string): Cursor {
   return { year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) - 1 };
-}
-
-function monthLabel({ year, month }: Cursor) {
-  return new Date(Date.UTC(year, month, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 function dayLabel(iso: string) {
@@ -67,7 +62,6 @@ export default function CalendarView() {
 
   const view = cursor ?? cursorOf(today);
   const selected = picked ?? today;
-  const weeks = monthGrid(view.year, view.month);
   const dayEvents = byDay.get(selected) ?? [];
   const upcoming = events.filter((e) => e.date > today).slice(0, 6);
 
@@ -82,103 +76,40 @@ export default function CalendarView() {
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="space-y-6">
       <section className={`${panel} overflow-hidden`} aria-labelledby="month-title">
-        <div className="flex flex-wrap items-center gap-3 border-b border-neutral-100 px-4 py-3.5 sm:px-6">
-          <h2 id="month-title" className="text-lg font-semibold tracking-[-0.02em]" aria-live="polite">
-            {monthLabel(view)}
-          </h2>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setCursor(null);
-                setPicked(null);
-              }}
-              className={`${btn.secondary} h-9 px-3.5`}
-            >
-              Today
-            </button>
-            <button type="button" onClick={() => move(-1)} aria-label="Previous month" className={`${btn.ghost} h-9 w-9 px-0`}>
-              <ChevronLeft aria-hidden="true" />
-            </button>
-            <button type="button" onClick={() => move(1)} aria-label="Next month" className={`${btn.ghost} h-9 w-9 px-0`}>
-              <ChevronRight aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        <table className="w-full table-fixed border-collapse">
-          <thead>
-            <tr>
-              {WEEKDAYS.map((d) => (
-                <th key={d} scope="col" className="py-2.5 text-center text-xs font-medium text-neutral-500">
-                  <abbr title={d} className="no-underline">
-                    {d}
-                  </abbr>
-                </th>
+        <FullScreenCalendar
+          items={events.map((e) => ({ id: e.id, date: e.date, title: e.title, meta: calendarKinds[e.kind].label, dot: calendarKinds[e.kind].dot }))}
+          today={today}
+          selected={selected}
+          view={view}
+          onSelect={pick}
+          onPrevious={() => move(-1)}
+          onNext={() => move(1)}
+          onToday={() => {
+            setCursor(null);
+            setPicked(null);
+          }}
+          action={
+            <Link href="/admin/notices" className={`${btn.primary} h-10 w-full gap-2 md:w-auto`}>
+              <PlusCircle size={16} aria-hidden="true" />
+              Post a notice
+            </Link>
+          }
+          footer={
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 px-5 py-4 text-xs text-neutral-600 sm:px-6" aria-label="Key">
+              {Object.values(calendarKinds).map((k) => (
+                <li key={k.label} className="flex items-center gap-1.5">
+                  <span className={`h-2 w-2 rounded-full ${k.dot}`} aria-hidden="true" />
+                  {k.label}
+                </li>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {weeks.map((week) => (
-              <tr key={week[0].date}>
-                {week.map(({ date, inMonth }) => {
-                  const list = byDay.get(date) ?? [];
-                  const isToday = date === today;
-                  const isSelected = date === selected;
-                  return (
-                    <td key={date} className="border-t border-neutral-100 p-0 align-top [&:not(:first-child)]:border-l">
-                      <button
-                        type="button"
-                        onClick={() => pick(date, inMonth)}
-                        aria-pressed={isSelected}
-                        aria-label={`${dayLabel(date)}${list.length ? `, ${list.length} ${list.length === 1 ? "item" : "items"}` : ""}${isToday ? ", today" : ""}`}
-                        className={`flex h-16 w-full flex-col items-stretch gap-1 p-1.5 text-left transition-colors sm:h-28 sm:p-2 ${
-                          isSelected ? "bg-ocean/[0.06] ring-2 ring-inset ring-ocean/40" : "hover:bg-neutral-50"
-                        } ${inMonth ? "" : "bg-neutral-50/60"}`}
-                      >
-                        <span
-                          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs tabular-nums ${
-                            isToday ? "bg-ocean font-semibold text-white" : inMonth ? "text-neutral-800" : "text-neutral-400"
-                          }`}
-                        >
-                          {Number(date.slice(8))}
-                        </span>
-                        {/* Phones: one dot per kind. Wider screens: the first two, by name. */}
-                        <span className="flex flex-wrap gap-1 sm:hidden" aria-hidden="true">
-                          {[...new Set(list.map((e) => e.kind))].map((k) => (
-                            <span key={k} className={`h-1.5 w-1.5 rounded-full ${calendarKinds[k].dot}`} />
-                          ))}
-                        </span>
-                        <span className="hidden min-w-0 flex-col gap-0.5 sm:flex" aria-hidden="true">
-                          {list.slice(0, 2).map((e) => (
-                            <span key={e.id} className={`truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium ${calendarKinds[e.kind].pill}`}>
-                              {e.title}
-                            </span>
-                          ))}
-                          {list.length > 2 && <span className="px-1.5 text-[11px] text-neutral-500">+{list.length - 2} more</span>}
-                        </span>
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-neutral-100 px-4 py-3 text-xs text-neutral-600 sm:px-6" aria-label="Key">
-          {Object.values(calendarKinds).map((k) => (
-            <li key={k.label} className="flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${k.dot}`} aria-hidden="true" />
-              {k.label}
-            </li>
-          ))}
-        </ul>
+            </ul>
+          }
+        />
       </section>
 
-      <div className="space-y-6 lg:sticky lg:top-24">
+      <div className="grid items-start gap-6 md:grid-cols-2">
         <section className={`${panel} p-6`} aria-labelledby="day-title" aria-live="polite">
           <h2 id="day-title" className="text-base font-semibold tracking-[-0.01em]">
             {selected === today ? "Today" : dayLabel(selected)}
