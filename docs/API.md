@@ -136,7 +136,7 @@ returns the whole `AdminSnapshot`, so all office screens stay in step.
 | POST | `/admin/students/:id/payment-reminder` | | `AdminSnapshot` |
 | POST | `/admin/requests/:id/assign` | `{ staffId }` | `AdminSnapshot` |
 | POST | `/admin/requests/:id/updates` | `{ status: "in_progress" \| "resolved", note? }` | `AdminSnapshot` |
-| POST | `/admin/notices` | `{ title, body, tag }` | `AdminSnapshot` |
+| POST | `/admin/notices` | `{ title, body, tag, eventDate? }` | `AdminSnapshot` |
 | DELETE | `/admin/notices/:id` | | `AdminSnapshot` |
 | POST | `/admin/vacation-stays/:id/accept` | `{ startDate?, endDate?, note? }` | `AdminSnapshot` |
 | POST | `/admin/vacation-stays/:id/decline` | `{ reason }` (6 to 300 characters) | `AdminSnapshot` |
@@ -162,6 +162,8 @@ Rules the server must enforce:
 - **Update:** someone must be assigned first (409). Marking it `resolved` needs
   a note of at least 4 characters (422).
 - **Notices:** a new notice is unread for every student. Deleting one removes it everywhere.
+  `eventDate` is optional (`YYYY-MM-DD`): the day the notice is about, like water
+  off or a fire drill. It's what puts the notice on the calendars.
 - **Vacation stays** move `requested` → `accepted` or `declined` → `paid` →
   `checked_in` → `checked_out`, one step at a time (409 otherwise). Accepting
   may change both dates (or neither), inside the vacation period; then keep the
@@ -180,6 +182,13 @@ All types are in `src/lib/domain/types.ts` (student side) and
 - `Payment`: `{ id, date, amount, method, status: "Successful" | "Pending" | "Failed", term, failureReason?, vacationStayId? }`
 - `VacationPeriod`: `{ name, opens, closes, dailyRate, weeklyRate }` (in both snapshots as `vacation`, or `null` when closed)
 - `VacationStay`: `{ id, roomId, bedLabel, startDate, endDate, reason, status, requestedAt, fee: { nights, weeks, days, total }, officeNote?, requestedDates?, updates[] }`
+
+- `Notice`: `{ id, title, body, tag, date, eventDate?, unread }` (`date` is when it was posted)
+
+**Calendars need no endpoint.** The office calendar and the student's "Key dates"
+are worked out in the browser (`src/lib/calendar.ts`) from the snapshots above:
+fee due date, deposit holds, vacation stays, open repairs and notices with an
+`eventDate`. A real API only has to send those fields.
 
 The vacation rates in the sample data (GH₵ 60 a night, GH₵ 350 a week) are
 placeholders: the hall office should be able to set them.

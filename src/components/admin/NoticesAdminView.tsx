@@ -16,18 +16,19 @@ import { useAdmin } from "./AdminStore";
 import ConfirmDialog from "./ConfirmDialog";
 import { TableSkeleton } from "./Skeletons";
 
-type Errors = { title?: string; body?: string; tag?: string; form?: string };
+type Errors = { title?: string; body?: string; tag?: string; eventDate?: string; form?: string };
 
 function Compose() {
   const { createNotice } = useAdmin();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<NoticeTag>("Office");
+  const [eventDate, setEventDate] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
 
   async function post() {
-    const result = noticeSchema.safeParse({ title, body, tag: category });
+    const result = noticeSchema.safeParse({ title, body, tag: category, eventDate: eventDate || undefined });
     if (!result.success) {
       const e = fieldErrors(result.error);
       setErrors(e);
@@ -40,6 +41,7 @@ function Compose() {
       await createNotice(result.data);
       setTitle("");
       setBody("");
+      setEventDate("");
     } catch (err) {
       setErrors({ form: errorMessage(err) });
     }
@@ -103,6 +105,25 @@ function Compose() {
             ))}
           </div>
         </fieldset>
+        <div>
+          <label htmlFor="notice-date" className="mb-2 block text-sm font-medium">
+            Happens on <span className="font-normal text-neutral-400">(optional)</span>
+          </label>
+          <input
+            id="notice-date"
+            type="date"
+            value={eventDate}
+            onChange={(e) => {
+              setEventDate(e.target.value);
+              setErrors((x) => ({ ...x, eventDate: undefined }));
+            }}
+            aria-describedby="notice-date-hint"
+            className={`${input} sm:max-w-[220px]`}
+          />
+          <p id="notice-date-hint" className={`mt-1.5 text-xs ${errors.eventDate ? "text-danger" : "text-neutral-500"}`}>
+            {errors.eventDate ?? "Add a date if it's about a day, like water off or a drill. It shows on the calendar."}
+          </p>
+        </div>
         {errors.form && (
           <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-danger">
             {errors.form}
@@ -148,7 +169,7 @@ export default function NoticesAdminView() {
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-neutral-600">{n.body}</p>
                     <p className="mt-2 text-xs text-neutral-500">
-                      {formatDate(n.date)}, read by {n.readCount} of {total} students
+                      {n.eventDate ? `Happens ${formatDate(n.eventDate)}. ` : ""}Posted {formatDate(n.date)}, read by {n.readCount} of {total} students
                     </p>
                   </div>
                   <button

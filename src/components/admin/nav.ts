@@ -1,6 +1,7 @@
 import {
   BedDouble,
   CalendarClock,
+  CalendarDays,
   LayoutGrid,
   Megaphone,
   Palmtree,
@@ -23,6 +24,7 @@ export type AdminNavItem = {
 /** Hall office sections, in the sidebar and the phone tab bar. */
 export const adminNav: AdminNavItem[] = [
   { href: "/admin", label: "Overview", short: "Home", icon: LayoutGrid },
+  { href: "/admin/calendar", label: "Calendar", short: "Calendar", icon: CalendarDays },
   { href: "/admin/students", label: "Students", short: "Students", icon: Users, badge: "pending" },
   { href: "/admin/rooms", label: "Rooms", short: "Rooms", icon: BedDouble },
   { href: "/admin/bookings", label: "Bookings", short: "Bookings", icon: CalendarClock, badge: "holds" },
