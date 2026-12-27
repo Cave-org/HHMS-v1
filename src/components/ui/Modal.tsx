@@ -32,6 +32,7 @@ export default function Modal({
   description,
   children,
   size = "md",
+  sheet = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -39,6 +40,8 @@ export default function Modal({
   description?: string;
   children: ReactNode;
   size?: "md" | "lg";
+  /** On phones, slide up from the bottom edge instead of opening in the middle. */
+  sheet?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
@@ -92,7 +95,7 @@ export default function Modal({
       aria-describedby={description ? descriptionId : undefined}
       className={`dash-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(92vw,var(--w))] overflow-y-auto overscroll-contain rounded-3xl bg-white p-0 font-geist text-neutral-950 shadow-[0_0_0_1px_rgb(23_23_23/0.06),0_24px_60px_-20px_rgb(0_0_0/0.3)] ${
         size === "lg" ? "[--w:640px]" : "[--w:480px]"
-      }`}
+      }${sheet ? " dialog-sheet max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]" : ""}`}
     >
       {open && (
         <div className="p-7">

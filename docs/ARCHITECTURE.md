@@ -121,6 +121,7 @@ Mock-only test inputs:
 | A declined payment | Pay with Mobile Money using the number `0249999999` |
 | Vacation stays | As the student, open **Vacation stay** and request dates; then log in as staff in the same tab and open **Vacation stays** |
 | The calendar | Log in as staff and open **Calendar**. Post a notice with a "Happens on" date and it appears there and in the student's **Key dates** |
+| Office quick search | As staff, press **Ctrl+K** (⌘K on a Mac) or the search box in the top bar. Try a name, student ID or `A-204` |
 | Wrong password / rate limiting | Log in with the password `incorrect` (6 times to hit the limit) |
 | Expired reset link | Open `/reset-password?token=expired-reset-token-0000` |
 | Valid reset link | Open `/reset-password?token=abcdefghijklmnopqrstuvwxyz` |

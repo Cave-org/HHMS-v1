@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BedDouble, Eye, EyeOff, GraduationCap, Loader2 } from "lucide-react";
+import { ArrowRight, BedDouble, Eye, EyeOff, GraduationCap, Loader2, UserCheck } from "lucide-react";
 import { authField, authInput, authSubmit } from "@/components/auth/AuthShell";
 import { authApi, errorMessage, isMockData } from "@/lib/api";
+import type { Session } from "@/lib/api/types";
 import { landingPath } from "@/lib/security";
 import { fieldErrors, id as idSchema } from "@/lib/validation/common";
 import { loginSchema } from "@/lib/validation/schemas";
@@ -28,6 +29,22 @@ export default function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [note, setNote] = useState("");
   const expired = params.get("expired") === "1";
+  // Already signed in? Offer the way back instead of a blank form.
+  const [signedIn, setSignedIn] = useState<Session | null>(null);
+
+  useEffect(() => {
+    if (expired) return;
+    let live = true;
+    authApi()
+      .getSession()
+      .then((s) => {
+        if (live) setSignedIn(s);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [expired]);
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
@@ -75,6 +92,22 @@ export default function LoginForm() {
               Create an account
             </Link>
           </span>
+        </div>
+      )}
+
+      {signedIn && !room && (
+        <div role="status" className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-sky px-4 py-3 text-sm text-brand-deep">
+          <UserCheck size={18} className="shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            You&apos;re signed in as <strong className="font-semibold">{signedIn.name}</strong>.
+          </span>
+          <Link
+            href={landingPath(signedIn.role, params.get("next"))}
+            className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+          >
+            {signedIn.role === "staff" ? "Go to the hall office" : "Go to your dashboard"}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
       )}
 
