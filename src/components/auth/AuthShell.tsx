@@ -50,11 +50,11 @@ export default function AuthShell({
             className="object-cover object-[50%_25%]"
           />
           <div className="absolute bottom-6 left-6 right-6 max-w-md rounded-3xl bg-white/90 p-6 shadow-[0_0_0_1px_rgb(23_23_23/0.05),0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur">
-            {/* Placeholder quote: replace with a real resident's words */}
+            {/* Swap for a real resident's words (with their permission) once you have one. */}
             <p className="font-serif text-2xl font-medium leading-snug tracking-[-0.02em] text-ink">
-              &ldquo;Booking took five minutes and I paid with MoMo.&rdquo;
+              Book a bed, pay with MoMo and report repairs, all from your phone.
             </p>
-            <p className="mt-3 text-sm text-muted">Resident name, Room B-112</p>
+            <p className="mt-3 text-sm text-muted">Harmony Hall, University of Ghana</p>
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import BackHomeLink from "@/components/nav/BackHomeLink";
 import LogoutButton from "@/components/nav/LogoutButton";
 import { Brand } from "@/components/dashboard/Sidebar";
 import AdminActivePage from "./AdminActivePage";
+import AdminSearch from "./AdminSearch";
 import { useAdmin } from "./AdminStore";
 
 const popover =
@@ -58,6 +59,8 @@ export default function AdminTopbar() {
           </AdminActivePage>
         </nav>
 
+        <div className="flex items-center gap-2 sm:gap-3">
+        <AdminSearch />
         <div ref={ref} className="relative">
           <button
             type="button"
@@ -94,6 +97,7 @@ export default function AdminTopbar() {
               </LogoutButton>
             </div>
           )}
+        </div>
         </div>
       </div>
     </header>

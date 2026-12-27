@@ -34,7 +34,7 @@ function Stat({
         <Icon size={16} aria-hidden="true" className="text-ocean" />
         {label}
       </span>
-      <span className="mt-3 text-[1.75rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-neutral-950">
+      <span className="mt-3 whitespace-nowrap text-[1.4rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-neutral-950 min-[400px]:text-[1.75rem]">
         {value}
       </span>
       <span className={`mt-2.5 text-xs ${alert ? "font-medium text-danger" : "text-neutral-500"}`}>{note}</span>

@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import SessionExpiryRedirect from "@/components/nav/SessionExpiryRedirect";
-import AdminGate from "@/components/admin/AdminGate";
-import AdminMobileNav from "@/components/admin/AdminMobileNav";
-import AdminSidebar from "@/components/admin/AdminSidebar";
+import AdminFrame from "@/components/admin/AdminFrame";
 import { AdminProvider } from "@/components/admin/AdminStore";
-import AdminTopbar from "@/components/admin/AdminTopbar";
 
 export const metadata: Metadata = {
   title: "Hall office | Harmony",
@@ -19,16 +16,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <AdminProvider>
       <SessionExpiryRedirect />
-      <div className="min-h-screen bg-neutral-50 font-geist text-neutral-950 antialiased">
-        <AdminSidebar />
-        <div className="lg:pl-64">
-          <AdminTopbar />
-          <main className="mx-auto max-w-6xl px-5 pb-32 pt-8 sm:px-10 sm:pt-10 lg:pb-20">
-            <AdminGate>{children}</AdminGate>
-          </main>
-        </div>
-        <AdminMobileNav />
-      </div>
+      <AdminFrame>{children}</AdminFrame>
     </AdminProvider>
   );
 }

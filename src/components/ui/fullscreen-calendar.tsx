@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthGrid } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,32 @@ export function FullScreenCalendar({
   const weeks = monthGrid(view.year, view.month);
   const first = new Date(Date.UTC(view.year, view.month, 1)).toISOString().slice(0, 10);
   const last = new Date(Date.UTC(view.year, view.month + 1, 0)).toISOString().slice(0, 10);
+
+  // Arrow keys move the chosen day; focus follows it once the grid redraws.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-date="${selected}"]`)?.focus();
+  }, [selected, view.year, view.month]);
+
+  function onGridKey(e: KeyboardEvent<HTMLDivElement>) {
+    const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const d = utc(tabDate);
+    if (e.key in step) d.setUTCDate(d.getUTCDate() + step[e.key]);
+    else if (e.key === "PageUp" || e.key === "PageDown") d.setUTCMonth(d.getUTCMonth() + (e.key === "PageUp" ? -1 : 1));
+    else if (e.key === "Home" || e.key === "End") d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (e.key === "End" ? 6 : 0));
+    else return;
+    e.preventDefault();
+    const next = d.toISOString().slice(0, 10);
+    const inMonth = d.getUTCFullYear() === view.year && d.getUTCMonth() === view.month;
+    moveFocus.current = true;
+    onSelect(next, inMonth);
+  }
+
+  // The one day reachable with Tab: the chosen day if it's on screen, else the 1st.
+  const tabDate = weeks.flat().some((d) => d.date === selected) ? selected : first;
 
   const byDay = new Map<string, CalendarItem[]>();
   for (const item of items) byDay.set(item.date, [...(byDay.get(item.date) ?? []), item]);
@@ -134,7 +160,7 @@ export function FullScreenCalendar({
       </div>
 
       {/* Days */}
-      <div className="grid grid-cols-7 text-xs">
+      <div ref={gridRef} onKeyDown={onGridKey} className="grid grid-cols-7 text-xs">
         {weeks.flat().map(({ date, inMonth }, i) => {
           const list = byDay.get(date) ?? [];
           const isToday = date === today;
@@ -148,6 +174,8 @@ export function FullScreenCalendar({
               type="button"
               onClick={() => onSelect(date, inMonth)}
               aria-pressed={isSelected}
+              data-date={date}
+              tabIndex={date === tabDate ? 0 : -1}
               aria-label={label}
               className={cn(
                 "relative flex h-14 flex-col border-b border-neutral-200 p-1.5 text-left transition-colors focus-visible:z-10 sm:h-16 lg:h-[120px] lg:gap-2 lg:p-3",
