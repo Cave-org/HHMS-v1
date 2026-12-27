@@ -22,11 +22,11 @@ src/
 │   ├── forgot-password/ reset-password/
 │   ├── dashboard/            Student dashboard (all its pages share layout.tsx)
 │   │   ├── (overview)/       /dashboard
-│   │   ├── book/ room/ requests/ requests/[id]/ notices/ payments/ profile/
+│   │   ├── book/ room/ requests/ requests/[id]/ notices/ payments/ profile/ vacation/
 │   │   └── error.tsx         Crash screen inside the dashboard
 │   ├── admin/                Hall office (staff) side, same structure
 │   │   ├── (overview)/       /admin
-│   │   └── students/ students/[id]/ rooms/ bookings/ payments/ requests/ requests/[id]/ notices/
+│   │   └── calendar/ students/ students/[id]/ rooms/ bookings/ payments/ requests/ requests/[id]/ notices/ vacation/
 │   ├── error.tsx  global-error.tsx  not-found.tsx
 │   └── layout.tsx            Root layout: fonts, global CSS, page progress bar
 │
@@ -120,6 +120,7 @@ Mock-only test inputs:
 | A payment waiting for approval | Pay with Mobile Money: it settles after a few seconds |
 | A declined payment | Pay with Mobile Money using the number `0249999999` |
 | Vacation stays | As the student, open **Vacation stay** and request dates; then log in as staff in the same tab and open **Vacation stays** |
+| The calendar | Log in as staff and open **Calendar**. Post a notice with a "Happens on" date and it appears there and in the student's **Key dates** |
 | Wrong password / rate limiting | Log in with the password `incorrect` (6 times to hit the limit) |
 | Expired reset link | Open `/reset-password?token=expired-reset-token-0000` |
 | Valid reset link | Open `/reset-password?token=abcdefghijklmnopqrstuvwxyz` |

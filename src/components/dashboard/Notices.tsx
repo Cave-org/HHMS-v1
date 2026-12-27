@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown } from "lucide-react";
 import type { NoticeTag } from "@/lib/domain/types";
-import { formatShortDate } from "@/lib/format";
+import { formatDate, formatShortDate } from "@/lib/format";
 import { useDashboard } from "./DashboardStore";
 import { PanelHeader } from "./PageHeader";
 import { panel, tab, tag, textLink } from "./ui";
@@ -108,7 +108,15 @@ export default function Notices({ variant = "preview" }: { variant?: "preview" |
                     <span className={tag}>{n.tag}</span>
                   </span>
                   <span className="mt-2 block max-w-[65ch] text-sm leading-relaxed text-neutral-600">{n.body}</span>
-                  <span className="mt-2.5 block text-xs text-neutral-400">{formatShortDate(n.date)}</span>
+                  <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
+                    {n.eventDate && (
+                      <span className="inline-flex items-center gap-1 font-medium text-ocean-ink">
+                        <CalendarDays size={13} aria-hidden="true" />
+                        Happens {formatDate(n.eventDate)}
+                      </span>
+                    )}
+                    Posted {formatShortDate(n.date)}
+                  </span>
                 </span>
               </button>
             </li>
@@ -143,7 +151,14 @@ export default function Notices({ variant = "preview" }: { variant?: "preview" |
                       </p>
                       <p className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
                         <span className={tag}>{n.tag}</span>
-                        {formatShortDate(n.date)}
+                        {n.eventDate ? (
+                          <span className="inline-flex items-center gap-1 text-ocean-ink">
+                            <CalendarDays size={12} aria-hidden="true" />
+                            {formatShortDate(n.eventDate)}
+                          </span>
+                        ) : (
+                          formatShortDate(n.date)
+                        )}
                       </p>
                       {expanded && (
                         <p className="animate-fade mt-3 text-sm leading-relaxed text-neutral-600">{n.body}</p>

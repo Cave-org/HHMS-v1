@@ -211,8 +211,10 @@ export type Notice = {
   id: string;
   title: string;
   body: string;
-  /** ISO date. */
+  /** ISO date it was posted. */
   date: string;
+  /** ISO date the thing it's about happens (water off, a drill, a match), if it has one. */
+  eventDate?: string;
   tag: NoticeTag;
   unread: boolean;
 };

@@ -4,6 +4,7 @@ import AccountBanner from "./AccountBanner";
 import BalanceCard from "./BalanceCard";
 import { useDashboard } from "./DashboardStore";
 import JourneyCard from "./JourneyCard";
+import KeyDates from "./KeyDates";
 import Notices from "./Notices";
 import OverviewHeader from "./OverviewHeader";
 import PaymentHistory from "./PaymentHistory";
@@ -31,7 +32,10 @@ export default function Overview() {
         <QuickActions />
         <div className={twoCol}>
           <Requests />
-          <Notices />
+          <div className="space-y-6">
+            <KeyDates />
+            <Notices />
+          </div>
         </div>
         {data.payments.length > 0 && <PaymentHistory />}
         <SampleDataNote />
@@ -47,6 +51,7 @@ export default function Overview() {
         <JourneyCard />
         <div className="space-y-6">
           {data.billing && <BalanceCard />}
+          <KeyDates />
           <Notices />
         </div>
       </div>

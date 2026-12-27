@@ -222,6 +222,11 @@ export const noticeSchema = z.object({
   title: text({ min: 4, max: 80, label: "a title" }),
   body: text({ min: 10, max: 1000, label: "the message" }),
   tag: z.enum(NOTICE_TAGS, "Choose a category."),
+  /** When it happens, for the calendar. Optional: not every notice is about a day. */
+  eventDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date, or leave it empty.")
+    .optional(),
 });
 export type NoticeInput = z.infer<typeof noticeSchema>;
 

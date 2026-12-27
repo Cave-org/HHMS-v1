@@ -261,7 +261,7 @@ function ama(scenario: Scenario): DbStudent {
           pay("PAY-7980", "2026-08-04", 200_000, "Telecel Cash", LAST_PERIOD),
         ],
         requests: structuredClone(amaRequests),
-        readNotices: ["N-28", "N-24", "N-21"],
+        readNotices: ["N-33", "N-28", "N-24", "N-21"],
       });
     case "awaiting_payment":
       return person({
@@ -405,11 +405,12 @@ function others(): DbStudent[] {
 }
 
 const notices: DbNotice[] = [
-  { id: "N-31", title: "Water off in Block A on Friday", body: "Water will be off from 9am to 1pm while the tanks are cleaned. Please store some water the night before.", date: "2026-12-14", tag: "Maintenance" },
+  { id: "N-33", title: "Pest control in all rooms", body: "All rooms will be sprayed from 9am on 9 January. Please keep food sealed and leave your windows open when you go out.", date: "2026-12-22", eventDate: "2027-01-09", tag: "Maintenance" },
+  { id: "N-31", title: "Water off in Block A on Friday", body: "Water will be off from 9am to 1pm while the tanks are cleaned. Please store some water the night before.", date: "2026-12-14", eventDate: "2026-12-18", tag: "Maintenance" },
   { id: "N-30", title: "Second semester fees", body: "Fees for the second semester are due by 15 January. You can pay in parts from your dashboard.", date: "2026-12-11", tag: "Office" },
   { id: "N-28", title: "Quiet hours during exams", body: "Quiet hours run from 8pm to 7am until exams end. Thank you for keeping the floors calm.", date: "2026-12-05", tag: "Community" },
-  { id: "N-24", title: "Fire drill on Wednesday", body: "There will be a short fire drill at 4pm. Please leave by the nearest stairs and gather at the front car park.", date: "2026-11-27", tag: "Office" },
-  { id: "N-21", title: "Block A football match", body: "Block A plays Block C on Saturday at 5pm on the main pitch. Come and support.", date: "2026-11-20", tag: "Community" },
+  { id: "N-24", title: "Fire drill on Wednesday", body: "There will be a short fire drill at 4pm. Please leave by the nearest stairs and gather at the front car park.", date: "2026-11-27", eventDate: "2026-12-02", tag: "Office" },
+  { id: "N-21", title: "Block A football match", body: "Block A plays Block C on Saturday at 5pm on the main pitch. Come and support.", date: "2026-11-20", eventDate: "2026-11-28", tag: "Community" },
 ];
 
 /* ---------- Scenarios: preview every state of the student dashboard ---------- */

@@ -5,7 +5,7 @@ import AdminActivePage from "./AdminActivePage";
 import { useAdmin } from "./AdminStore";
 import { adminNav } from "./nav";
 
-/** Phone tab bar. Seven sections, so it scrolls sideways on very narrow screens. */
+/** Phone tab bar. Ten sections, so it scrolls sideways on phones. */
 export default function AdminMobileNav() {
   const { counts } = useAdmin();
   return (
