@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BedDouble, Plus } from "lucide-react";
 import EmptyState from "@/components/dashboard/EmptyState";
 import PageHeader from "@/components/dashboard/PageHeader";
-import { btn, panel, tab } from "@/components/dashboard/ui";
+import { btn, panel, tab, tabStrip } from "@/components/dashboard/ui";
 import type { AdminBed, AdminRoom } from "@/lib/domain/admin";
 import { formatCedis } from "@/lib/format";
 import AddRoomDialog from "./AddRoomDialog";
@@ -132,7 +132,7 @@ export default function RoomsView() {
       ) : (
         <>
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div role="tablist" aria-label="Block" className="flex flex-wrap gap-1">
+            <div role="tablist" aria-label="Block" className={`${tabStrip} w-fit`}>
               {["all", ...blocks].map((b) => (
                 <button
                   key={b}

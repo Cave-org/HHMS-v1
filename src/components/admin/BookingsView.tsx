@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import EmptyState from "@/components/dashboard/EmptyState";
-import { btn, panel, tab } from "@/components/dashboard/ui";
+import { btn, panel, tab, tabStrip } from "@/components/dashboard/ui";
 import type { AdminBooking } from "@/lib/domain/admin";
 import { formatCedis, formatDate, formatShortDate } from "@/lib/format";
 import { useAdmin } from "./AdminStore";
@@ -41,7 +41,7 @@ export default function BookingsView() {
   return (
     <section className={panel} aria-label="Bookings">
       <div className="flex flex-wrap items-center gap-3 border-b border-neutral-100 p-4 sm:px-6">
-        <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1">
+        <div role="tablist" aria-label="Show" className={`${tabStrip} w-fit`}>
           {filters.map((f) => {
             const count = data.bookings.filter((b) => f.id === "all" || b.status === f.id).length;
             return (
@@ -92,11 +92,11 @@ export default function BookingsView() {
                       </Link>
                       <span className="block text-xs text-neutral-500">{b.id}</span>
                     </td>
-                    <td className={`${table.td} text-neutral-600`}>
+                    <td data-label="Bed" className={`${table.td} text-neutral-600`}>
                       Room {b.roomId}, {b.bedLabel}
                     </td>
-                    <td className={`${table.td} text-neutral-600`}>{formatShortDate(b.createdAt)}</td>
-                    <td className={table.td}>
+                    <td data-label="Booked" className={`${table.td} text-neutral-600`}>{formatShortDate(b.createdAt)}</td>
+                    <td data-label="Status" className={table.td}>
                       {hold ? (
                         <>
                           <span className="block font-medium">{formatCedis(b.deposit)} deposit due</span>
@@ -111,7 +111,7 @@ export default function BookingsView() {
                         </span>
                       )}
                     </td>
-                    <td className={`${table.td} text-right`}>
+                    <td className={`${table.td} ${table.action} text-right`}>
                       {b.status === "awaiting_payment" && (
                         <span className="inline-flex gap-1.5">
                           <ActionButton

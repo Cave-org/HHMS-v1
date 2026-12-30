@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Wrench } from "lucide-react";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { RequestStatusBadge } from "@/components/dashboard/RequestStatus";
-import { panel, tab, textLink } from "@/components/dashboard/ui";
+import { panel, tab, textLink, tabStrip } from "@/components/dashboard/ui";
 import type { AdminRequest } from "@/lib/domain/admin";
 import { formatShortDate } from "@/lib/format";
 import { useAdmin } from "./AdminStore";
@@ -37,7 +37,7 @@ export default function RequestsAdminView() {
   return (
     <section className={panel} aria-label="Maintenance requests">
       <div className="flex flex-wrap items-center gap-3 border-b border-neutral-100 p-4 sm:px-6">
-        <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1">
+        <div role="tablist" aria-label="Show" className={`${tabStrip} w-fit`}>
           {filters.map((f) => (
             <button
               key={f.id}
@@ -90,16 +90,16 @@ export default function RequestsAdminView() {
                       {r.category}, {r.id}
                     </span>
                   </td>
-                  <td className={`${table.td} text-neutral-600`}>
+                  <td data-label="Room" className={`${table.td} text-neutral-600`}>
                     {r.roomId ?? "None"}
                     <span className="block text-xs text-neutral-500">{r.student.name}</span>
                   </td>
-                  <td className={`${table.td} text-neutral-600`}>{formatShortDate(r.createdAt)}</td>
-                  <td className={`${table.td} text-neutral-600`}>{r.assignee ?? <span className="text-neutral-400">Nobody yet</span>}</td>
-                  <td className={table.td}>
+                  <td data-label="Reported" className={`${table.td} text-neutral-600`}>{formatShortDate(r.createdAt)}</td>
+                  <td data-label="Assigned to" className={`${table.td} text-neutral-600`}>{r.assignee ?? <span className="text-neutral-400">Nobody yet</span>}</td>
+                  <td data-label="Status" className={table.td}>
                     <RequestStatusBadge status={r.status} />
                   </td>
-                  <td className={`${table.td} text-right`}>
+                  <td className={`${table.td} ${table.action} text-right`}>
                     <Link href={`/admin/requests/${encodeURIComponent(r.id)}`} className={textLink} aria-label={`Open request ${r.title}`}>
                       Open
                     </Link>

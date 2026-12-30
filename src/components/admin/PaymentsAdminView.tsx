@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BellRing, CircleCheck, Receipt } from "lucide-react";
 import EmptyState from "@/components/dashboard/EmptyState";
 import { PanelHeader } from "@/components/dashboard/PageHeader";
-import { btn, panel, tab } from "@/components/dashboard/ui";
+import { btn, panel, tab, tabStrip } from "@/components/dashboard/ui";
 import { formatCedis, formatDate, formatShortDate } from "@/lib/format";
 import { useAdmin } from "./AdminStore";
 import { StatsSkeleton, TableSkeleton } from "./Skeletons";
@@ -62,7 +62,7 @@ export default function PaymentsAdminView() {
       <section className={panel} aria-labelledby="balances-title">
         <div className="flex flex-col gap-3 p-6 pb-4 sm:flex-row sm:items-start sm:justify-between">
           <PanelHeader id="balances-title" title="Residents' balances" subtitle="Reminders go out by SMS and email, at most once a day." />
-          <div role="tablist" aria-label="Show" className="flex gap-1">
+          <div role="tablist" aria-label="Show" className={`${tabStrip} w-fit`}>
             <button type="button" role="tab" aria-selected={show === "owing"} onClick={() => setShow("owing")} className={tab(show === "owing")}>
               Owing <span className={`text-xs tabular-nums ${show === "owing" ? "text-white/80" : "text-neutral-400"}`}>{owing.length}</span>
             </button>
@@ -101,13 +101,13 @@ export default function PaymentsAdminView() {
                         </Link>
                         <span className="block text-xs text-neutral-500 tabular-nums">{s.phone}</span>
                       </td>
-                      <td className={`${table.td} text-neutral-600`}>{s.booking?.roomId}</td>
-                      <td className={`${table.td} text-right tabular-nums text-neutral-600`}>
+                      <td data-label="Room" className={`${table.td} text-neutral-600`}>{s.booking?.roomId}</td>
+                      <td data-label="Paid" className={`${table.td} text-right tabular-nums text-neutral-600`}>
                         {formatCedis(s.paid)}
                         <span className="block text-xs text-neutral-400">of {formatCedis(s.total ?? 0)}</span>
                       </td>
-                      <td className={`${table.td} text-right font-medium tabular-nums`}>{formatCedis(s.balance)}</td>
-                      <td className={`${table.td} text-right`}>
+                      <td data-label="Left to pay" className={`${table.td} text-right font-medium tabular-nums`}>{formatCedis(s.balance)}</td>
+                      <td className={`${table.td} ${table.action} text-right`}>
                         {s.balance > 0 &&
                           (remindedToday ? (
                             <span className="text-xs text-neutral-500">Reminded today</span>
@@ -153,10 +153,10 @@ export default function PaymentsAdminView() {
                 {payments.map((p) => (
                   <tr key={p.id} className={table.row}>
                     <td className={`${table.td} tabular-nums text-neutral-600`}>{p.id}</td>
-                    <td className={`${table.td} font-medium`}>{p.student.name}</td>
-                    <td className={`${table.td} text-neutral-600`}>{p.method}</td>
-                    <td className={`${table.td} text-neutral-600`}>{formatDate(p.date)}</td>
-                    <td className={`${table.td} text-right tabular-nums`}>
+                    <td data-label="Student" className={`${table.td} font-medium`}>{p.student.name}</td>
+                    <td data-label="Method" className={`${table.td} text-neutral-600`}>{p.method}</td>
+                    <td data-label="Date" className={`${table.td} text-neutral-600`}>{formatDate(p.date)}</td>
+                    <td data-label="Amount" className={`${table.td} text-right tabular-nums`}>
                       <span
                         className={
                           p.status === "Successful"

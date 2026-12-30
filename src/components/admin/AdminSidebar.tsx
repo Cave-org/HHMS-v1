@@ -16,7 +16,7 @@ export default function AdminSidebar() {
   const pct = counts.bedsInService ? Math.round((counts.bedsTaken / counts.bedsInService) * 100) : 0;
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-neutral-200 bg-white px-4 py-5 lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-canvas-line bg-white px-4 py-5 lg:flex">
       <BackHomeLink ariaLabel="Harmony home" className="mx-2 flex h-10 items-center rounded-lg">
         <Brand />
       </BackHomeLink>

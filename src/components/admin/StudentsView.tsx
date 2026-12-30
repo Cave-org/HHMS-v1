@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Users } from "lucide-react";
 import EmptyState from "@/components/dashboard/EmptyState";
-import { input, panel, tab, textLink } from "@/components/dashboard/ui";
+import { input, panel, tab, textLink, tabStrip } from "@/components/dashboard/ui";
 import type { AdminStudent } from "@/lib/domain/admin";
 import { formatShortDate, initials } from "@/lib/format";
 import { useAdmin } from "./AdminStore";
@@ -47,7 +47,7 @@ export default function StudentsView() {
   return (
     <section className={panel} aria-label="Students">
       <div className="flex flex-col gap-3 border-b border-neutral-100 p-4 sm:px-6 md:flex-row md:items-center">
-        <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1">
+        <div role="tablist" aria-label="Show" className={`${tabStrip} w-fit`}>
           {filters.map((f) => {
             const count = data.students.filter(f.match).length;
             return (
@@ -113,16 +113,16 @@ export default function StudentsView() {
                       </span>
                     </span>
                   </td>
-                  <td className={`${table.td} text-neutral-600`}>
+                  <td data-label="Programme" className={`${table.td} text-neutral-600`}>
                     {s.programme}
                     <span className="block text-xs text-neutral-500">{s.level}</span>
                   </td>
-                  <td className={`${table.td} text-neutral-600`}>{placeFor(s)}</td>
-                  <td className={`${table.td} text-neutral-600`}>{formatShortDate(s.appliedAt.slice(0, 10))}</td>
-                  <td className={table.td}>
+                  <td data-label="Room" className={`${table.td} text-neutral-600`}>{placeFor(s)}</td>
+                  <td data-label="Signed up" className={`${table.td} text-neutral-600`}>{formatShortDate(s.appliedAt.slice(0, 10))}</td>
+                  <td data-label="Status" className={table.td}>
                     <StudentStatusBadge status={s.status} />
                   </td>
-                  <td className={`${table.td} text-right`}>
+                  <td className={`${table.td} ${table.action} text-right`}>
                     <Link
                       href={`/admin/students/${encodeURIComponent(s.id)}`}
                       className={textLink}

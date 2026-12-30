@@ -20,7 +20,7 @@ export default function AdminFrame({ children }: { children: ReactNode }) {
 
   if (status === "error" && loadErrorCode === "forbidden") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-5 py-16 font-geist text-neutral-950 antialiased">
+      <main className="flex min-h-screen items-center justify-center bg-canvas px-5 py-16 font-geist text-neutral-950 antialiased">
         <div role="alert" className="w-full max-w-lg">
           <EmptyState
             heading="h1"
@@ -44,7 +44,7 @@ export default function AdminFrame({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 font-geist text-neutral-950 antialiased">
+    <div className="admin-shell min-h-screen bg-canvas font-geist text-neutral-950 antialiased">
       <AdminSidebar />
       <div className="lg:pl-64">
         <AdminTopbar />
