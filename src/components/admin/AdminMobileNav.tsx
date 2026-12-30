@@ -29,7 +29,7 @@ export default function AdminMobileNav() {
   return (
     <nav
       aria-label="Hall office"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-canvas-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-12px_rgb(0_0_0/0.15)] backdrop-blur-md lg:hidden"
     >
       <AdminActivePage>
         {(current) => {

@@ -29,6 +29,11 @@
   --color-ok: #1f9d6b;
   --color-danger: #dc2626;
 
+  /* Surfaces: a neutral grey page behind white panels, so panels lift off the page */
+  --color-canvas: #f2f2f2;
+  --color-canvas-2: #f7f7f7;
+  --color-canvas-line: #e5e5e5;
+  --shadow-lift: 0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -12px rgb(0 0 0 / 0.12);
   /* Surfaces */
   --shadow-panel: 0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1),
     0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -133,6 +138,113 @@ dialog[open] {
     transform: translateY(100%);
   }
 }
+/* Office lists: on phones each table row becomes a card with labelled lines. */
+@media (max-width: 639px) {
+  table.table-cards {
+    display: block;
+    min-width: 0;
+  }
+  table.table-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.table-cards tbody {
+    display: block;
+  }
+  table.table-cards tr {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-neutral-100);
+  }
+  table.table-cards tr:last-child {
+    border-bottom: 0;
+  }
+  /* Label on the left, the cell's content stacked on the right */
+  table.table-cards td {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 1rem;
+    row-gap: 0.125rem;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    text-align: right;
+    font-size: 0.875rem;
+  }
+  table.table-cards td[data-label] > * {
+    grid-column: 2;
+    justify-self: end;
+  }
+  table.table-cards td[data-label]::before {
+    grid-row: 1;
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    color: var(--color-neutral-500);
+    text-align: left;
+  }
+  /* The first cell is the card's heading */
+  table.table-cards td:first-child {
+    display: block;
+    margin-bottom: 0.25rem;
+    text-align: left;
+  }
+  /* The action sits on its own line, full width */
+  table.table-cards td.td-action {
+    display: block;
+    margin-top: 0.25rem;
+    text-align: left;
+  }
+  table.table-cards td.td-action > :is(a, button, div) {
+    width: 100%;
+    justify-content: center;
+  }
+  /* Plain text links ("Review", "Open") become soft buttons you can hit with a thumb */
+  table.table-cards td.td-action > a:not([class^="bg-"]):not([class*=" bg-"]) {
+    display: flex;
+    height: 2.5rem;
+    align-items: center;
+    border-radius: 0.75rem;
+    background: var(--color-canvas);
+    font-weight: 500;
+  }
+}
+
+/* The office sits on a tinted page, so its panels get a slightly deeper lift. */
+.admin-shell {
+  --shadow-panel: var(--shadow-lift);
+}
+
+/* A row of filter tabs that scrolls sideways instead of wrapping */
+.tab-strip {
+  scrollbar-width: none;
+}
+.tab-strip::-webkit-scrollbar {
+  display: none;
+}
+/* Fade the right edge while there's more to scroll. Browsers without scroll timelines just skip it. */
+@supports (animation-timeline: scroll()) {
+  .tab-strip {
+    animation: tab-strip-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes tab-strip-fade {
+    from,
+    95% {
+      mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+    to {
+      mask-image: none;
+    }
+  }
+}
+
 dialog::backdrop {
   background: rgb(18 42 72 / 0.4);
   backdrop-filter: blur(3px);

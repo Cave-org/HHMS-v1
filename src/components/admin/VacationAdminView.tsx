@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, LogIn, LogOut, Palmtree } from "lucide-react";
 import EmptyState from "@/components/dashboard/EmptyState";
-import { btn, input, panel, tab } from "@/components/dashboard/ui";
+import { btn, input, panel, tab, tabStrip } from "@/components/dashboard/ui";
 import { FeeLines, StayBadge, StaySteps } from "@/components/dashboard/vacation/VacationStay";
 import Modal from "@/components/ui/Modal";
 import { errorMessage } from "@/lib/api";
@@ -54,7 +54,7 @@ export default function VacationAdminView() {
   return (
     <section className={panel} aria-label="Vacation stays">
       <div className="flex flex-wrap items-center gap-3 border-b border-neutral-100 p-4 sm:px-6">
-        <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1">
+        <div role="tablist" aria-label="Show" className={`${tabStrip} w-fit`}>
           {filters.map((f) => (
             <button
               key={f.id}
@@ -105,18 +105,18 @@ export default function VacationAdminView() {
                       Room {v.roomId}, {v.bedLabel}
                     </span>
                   </td>
-                  <td className={`${table.td} text-neutral-600`}>
+                  <td data-label="Dates" className={`${table.td} text-neutral-600`}>
                     {formatShortDate(v.startDate)} to {formatShortDate(v.endDate)}
                     <span className="block text-xs text-neutral-500">{v.fee.nights} nights</span>
                   </td>
-                  <td className={`${table.td} max-w-[220px] text-neutral-600`}>
+                  <td data-label="Reason" className={`${table.td} max-w-[220px] text-neutral-600`}>
                     <span className="line-clamp-2">{v.reason}</span>
                   </td>
-                  <td className={`${table.td} text-right font-medium tabular-nums`}>{formatCedis(v.fee.total)}</td>
-                  <td className={table.td}>
+                  <td data-label="Fee" className={`${table.td} text-right font-medium tabular-nums`}>{formatCedis(v.fee.total)}</td>
+                  <td data-label="Status" className={table.td}>
                     <StayBadge status={v.status} />
                   </td>
-                  <td className={`${table.td} text-right`}>
+                  <td className={`${table.td} ${table.action} text-right`}>
                     <span className="inline-flex gap-1.5">
                       {v.status === "requested" && (
                         <button type="button" onClick={() => setReviewing(v)} className={`${btn.primary} h-9 px-3.5`}>

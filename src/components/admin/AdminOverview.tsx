@@ -30,8 +30,10 @@ function Stat({
       href={href}
       className={`${panel} group flex flex-col p-5 transition-shadow hover:shadow-[0_0_0_1px_var(--color-ocean),0_1px_3px_rgb(0_0_0/0.1)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ocean/30`}
     >
-      <span className="flex items-center gap-2 text-sm text-neutral-500">
-        <Icon size={16} aria-hidden="true" className="text-ocean" />
+      <span className="flex items-center gap-2.5 text-sm text-neutral-500">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${alert ? "bg-red-50 text-danger" : "bg-ocean/10 text-ocean"}`}>
+          <Icon size={16} aria-hidden="true" />
+        </span>
         {label}
       </span>
       <span className="mt-3 whitespace-nowrap text-[1.4rem] font-semibold leading-none tracking-[-0.03em] tabular-nums text-neutral-950 min-[400px]:text-[1.75rem]">

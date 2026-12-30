@@ -187,7 +187,8 @@ export default function NoticesAdminView() {
         )}
       </section>
 
-      <div className="lg:sticky lg:top-24">
+      {/* On phones the form comes first, so posting doesn't mean scrolling past every old notice. */}
+      <div className="order-first lg:sticky lg:top-24 lg:order-none">
         <Compose />
       </div>
 

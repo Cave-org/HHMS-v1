@@ -9,10 +9,13 @@ import { useAdmin } from "./AdminStore";
 /** Table look shared by every office list. */
 export const table = {
   wrap: "overflow-x-auto",
-  table: "w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm",
-  th: "sticky top-0 border-b border-neutral-200 bg-white px-4 py-3 text-xs font-medium text-neutral-500 first:pl-6 last:pr-6",
+  /** `table-cards` turns rows into cards on phones (see globals.css); give each cell a `data-label`. */
+  table: "table-cards w-full border-separate border-spacing-0 text-left text-sm sm:min-w-[640px]",
+  th: "sticky top-0 border-y border-canvas-line bg-canvas-2 px-4 py-3 text-xs font-medium text-neutral-500 first:pl-6 last:pr-6",
   td: "border-b border-neutral-100 px-4 py-3.5 align-middle first:pl-6 last:pr-6",
-  row: "transition-colors hover:bg-neutral-50/80 [&:last-child>td]:border-b-0",
+  row: "transition-colors hover:bg-canvas-2/70 [&:last-child>td]:border-b-0",
+  /** The last cell with the row's button or link. */
+  action: "td-action",
 };
 
 /**

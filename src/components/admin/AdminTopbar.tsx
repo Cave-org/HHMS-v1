@@ -34,7 +34,7 @@ export default function AdminTopbar() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-canvas-line bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-10">
         <BackHomeLink ariaLabel="Harmony home" className="rounded-lg lg:hidden">
           <Brand />

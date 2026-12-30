@@ -43,7 +43,12 @@ export function option(selected: boolean) {
 
 /** Segmented filter tab */
 export function tab(selected: boolean) {
-  return `inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-colors ${
-    selected ? "bg-ocean text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
+  return `inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-colors ${
+    selected
+      ? "bg-ocean text-white shadow-[0_1px_2px_rgb(54_116_181/0.3)]"
+      : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 [.tab-strip_&]:hover:bg-white"
   }`;
 }
+
+/** The track filter tabs sit in: a soft tinted pill that scrolls sideways on small screens. */
+export const tabStrip = "tab-strip flex max-w-full gap-1 overflow-x-auto rounded-full bg-canvas p-1";
